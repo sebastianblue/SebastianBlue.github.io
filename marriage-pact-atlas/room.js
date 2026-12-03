@@ -160,8 +160,8 @@
 
   async function join(code) {
     const clean = code.trim().toLowerCase();
-    if (!invitePattern.test(clean)) throw new Error("Paste the room code from your invite.");
     const epoch = ++generation;
+    if (!invitePattern.test(clean)) throw new Error("Paste the room code from your invite.");
     const ticket = ++sequence;
     const room = await api(clean, "read");
     if (epoch !== generation) return;
@@ -257,11 +257,12 @@
   document.addEventListener("pact:open-file", () => leave(true));
   setInterval(() => { if (!document.hidden) refresh(false); }, 60000);
 
-  const fragment = new URLSearchParams(location.hash.slice(1));
-  const fromURL = fragment.get("room");
-  if (fromURL) history.replaceState(null, "", location.pathname + location.search);
-  const code = fromURL || getStorage("sessionStorage", inviteKey);
-  if (code) {
+  function openInvite(restoreSession) {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const fromURL = fragment.get("room");
+    if (fromURL) history.replaceState(null, "", location.pathname + location.search);
+    const code = fromURL || (restoreSession ? getStorage("sessionStorage", inviteKey) : "");
+    if (!code || code === invite) return;
     const expected = generation + 1;
     $("import-status").textContent = "Opening the Simps room…";
     join(code).catch((error) => {
@@ -271,4 +272,6 @@
       $("import-status").dataset.error = "true";
     });
   }
+  window.addEventListener("hashchange", () => openInvite(false));
+  openInvite(true);
 })();

@@ -26,7 +26,7 @@ h1, h2, p, dl, dd { margin: 0; }
 .wrap { width: min(100% - 3rem, 79rem); margin-inline: auto; }
 
 .topbar { background: linear-gradient(180deg, #fff 0%, #f6e8ff 100%); border-bottom: 1px solid #d9b8e8; box-shadow: 0 2px 0 #fff8; }
-.nav { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.nav { min-height: 4.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wordmark { display: flex; align-items: center; gap: .65rem; font: 750 1.08rem/1.2 var(--display); letter-spacing: -.035em; white-space: nowrap; }
 .mark { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: .75rem; border: 1px solid #d38dd1; background: linear-gradient(180deg, #fff9fd, #f4bde6); color: #c5489b; box-shadow: inset 0 1px #fff, 0 2px 0 #e7b5df; }
 .mark svg { width: 1.65rem; height: 1.65rem; }
@@ -41,7 +41,7 @@ h1, h2, p, dl, dd { margin: 0; }
 .primary:active, .secondary:active { transform: translateY(1px); box-shadow: inset 0 1px 0 #fffa; }
 .primary:disabled, .secondary:disabled { opacity: .65; }
 
-.intro { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; padding: 2.4rem 0 1.5rem; }
+.intro { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; padding: 1.8rem 0 1.2rem; }
 h1 { font: 800 clamp(2.4rem, 5.8vw, 4.25rem)/1.04 var(--display); letter-spacing: -.07em; text-shadow: 0 2px 0 #fff, 1px 3px 0 #edd5f2; }
 h1 em { color: var(--rose); font-weight: 800; }
 .sparkles { color: #d877bb; display: inline-block; width: clamp(1.9rem, 5.8vw, 3.8rem); vertical-align: .05em; margin-left: .19em; fill: #f1aedd; stroke: #c568b2; stroke-width: 1.3; filter: drop-shadow(0 2px #fff); }
@@ -58,7 +58,7 @@ h1 em { color: var(--rose); font-weight: 800; }
 .stat-note { font-size: .8125rem; min-height: 1.2em; }
 .stat:last-child dd:first-of-type { color: var(--rose); }
 
-.filters { min-height: 3.95rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.45rem; margin: .35rem 0; }
+.filters { min-height: 3.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.45rem; margin: .35rem 0; }
 .control { display: flex; align-items: center; gap: .55rem; }
 .control label { font-size: .875rem; color: var(--muted); font-weight: 650; white-space: nowrap; }
 select {
