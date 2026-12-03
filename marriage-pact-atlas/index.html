@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Marriage Pact comparison scores as a network, a score distribution, and a pair grid.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <title>Marriage Pact Atlas</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <script src="./room.js" id="room-script" data-endpoint="https://script.google.com/macros/s/AKfycbwxw4Y0BIRMZQxANDjTeY8DvVdxPExyzxzwElTlQ_uqNxOZ4hbwazbHCrr6zbi-t0c/exec" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <div class="wordmark">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 30 30" fill="currentColor">
+            <path d="M15 24.5 6 16c-4.9-4.9 1.5-11.7 6.2-7.6L15 11l2.8-2.6c4.7-4.1 11.1 2.7 6.2 7.6z"/>
+            <path d="M9 12.7c-.5-1.4.6-2.6 1.8-2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </span>
+        Pact Atlas
+      </div>
+      <div class="nav-actions">
+        <span id="data-badge" class="data-badge">Demo data</span>
+        <button type="button" id="open-file" class="secondary">Open file</button>
+        <button type="button" id="room-toggle" class="primary" hidden>Join room</button>
+        <input type="file" id="data-file" accept=".json,application/json" aria-label="Open Marriage Pact data file" hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div class="headline">
+        <h1 id="title">Marriage Pact <em>Atlas</em><svg class="sparkles" aria-hidden="true" viewBox="0 0 70 69"><path d="M27 3c1.9 16.4 7.6 22.1 24 24-16.4 1.9-22.1 7.6-24 24C25.1 34.6 19.4 28.9 3 27 19.4 25.1 25.1 19.4 27 3z"/><path d="M57 35c1 10 4 13 12 14-8 1-11 4-12 14-1-10-4-13-12-14 8-1 11-4 12-14z"/></svg></h1>
+        <p id="dataset-intro">Explore who compared scores and how the numbers shake out.</p>
+      </div>
+      <p id="import-status" class="data-note" role="status">Viewing fictional data. Open a results JSON file to see your scores. The file stays in your browser.</p>
+    </section>
+
+    <section id="room-toolbar" class="room-toolbar" aria-label="Simps room actions" hidden>
+      <a class="secondary" href="#checkmate-links">Checkmate links</a>
+      <button type="button" id="add-score" class="primary">Add a score</button>
+      <button type="button" id="refresh-room" class="plain">Refresh scores</button>
+      <p id="room-status" role="status"></p>
+    </section>
+
+    <section aria-labelledby="overview-heading" class="overview">
+      <h2 id="overview-heading" class="sr-only">Scores at a glance</h2>
+      <dl class="stats">
+        <div class="stat"><dt>Reported pairs</dt><dd id="pair-count">–</dd><dd id="pair-note" class="stat-note"></dd></div>
+        <div class="stat"><dt>People</dt><dd id="person-count">–</dd><dd id="person-note" class="stat-note"></dd></div>
+        <div class="stat"><dt>Median score</dt><dd id="median-score">–</dd><dd id="median-note" class="stat-note"></dd></div>
+        <div class="stat"><dt>Highest score</dt><dd id="top-score">–</dd><dd id="top-note" class="stat-note"></dd></div>
+      </dl>
+    </section>
+
+    <section class="filters" aria-label="Filter results">
+      <div class="control person-control">
+        <label for="person-filter">Person</label>
+        <select id="person-filter"><option value="">Everyone</option></select>
+      </div>
+      <div class="control score-control">
+        <label for="score-filter">Minimum score</label>
+        <input type="range" id="score-filter" min="0" max="100" value="0">
+        <output for="score-filter" id="score-threshold">0%</output>
+      </div>
+      <button type="button" id="clear-filters" class="plain" disabled>Clear filters</button>
+    </section>
+
+    <div class="visuals">
+      <section class="panel network-panel" aria-labelledby="relationships-title">
+        <div class="panel-head">
+          <div><h2 id="relationships-title">Reported connections</h2><p id="network-summary">Each line represents one reported comparison.</p></div>
+          <div class="view-switch" aria-label="Connections view">
+            <button type="button" id="show-network" aria-pressed="true">Network</button>
+            <button type="button" id="show-matrix" aria-pressed="false">Pair grid</button>
+          </div>
+        </div>
+        <div class="graph-container" id="network-view">
+          <svg id="network" role="group" aria-label="Network of reported compatibility scores"></svg>
+          <p class="empty graph-message" id="graph-message" hidden></p>
+        </div>
+        <div id="matrix-view" class="matrix-container" hidden></div>
+        <div class="panel-foot">
+          <div class="score-key" aria-label="Score colors">
+            <span>Score</span><span class="score-ramp" aria-hidden="true"></span><span>Low</span><span>High</span>
+          </div>
+          <span id="network-hint">Select a name to focus on their pairs.</span>
+        </div>
+      </section>
+
+      <section class="panel distribution-panel" aria-labelledby="distribution-title">
+        <div class="panel-head"><div><h2 id="distribution-title">Score distribution</h2><p>Reported pairs in each score range.</p></div></div>
+        <div id="histogram" class="histogram"></div>
+        <div class="coverage">
+          <div class="coverage-head"><span>Pairs with a score</span><strong id="coverage-number">–</strong></div>
+          <progress id="coverage-progress" max="1" value="0" aria-label="Share of possible pairs with a score"></progress>
+          <p id="coverage-note"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel directory-panel" id="checkmate-links" aria-labelledby="directory-title" hidden>
+      <div class="panel-head">
+        <div><h2 id="directory-title">Checkmate links</h2><p>Open a link to get your score, then add it to the room.</p></div>
+        <button type="button" id="share-link" class="secondary">Share my link</button>
+      </div>
+      <p id="link-empty" class="empty">Be the first to share your Checkmate link.</p>
+      <ul id="link-list" class="link-list"></ul>
+    </section>
+
+    <section class="panel scores-panel" aria-labelledby="scores-title">
+      <div class="panel-head">
+        <div><h2 id="scores-title">Reported scores</h2><p id="row-count" role="status"></p></div>
+        <div class="control sort-control">
+          <label for="sort-order">Sort</label>
+          <select id="sort-order">
+            <option value="high">Highest first</option>
+            <option value="low">Lowest first</option>
+            <option value="name">Pair name</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Reported score table">
+        <table class="scores-table">
+          <thead><tr><th scope="col">Person</th><th scope="col">Compared with</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
+          <tbody id="score-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel matches-panel" id="official-matches" aria-labelledby="matches-title" hidden>
+      <div class="panel-head"><div><h2 id="matches-title">Official match reports</h2><p>Scores from the assigned Marriage Pact match.</p></div></div>
+      <ul id="match-rows"></ul>
+    </section>
+    <footer class="method">
+      <h2>About the data</h2>
+      <p id="method-note"></p>
+      <p>Blank cells mean a comparison hasn’t been reported. A tilde marks a score with an unspecified decimal digit.</p>
+    </footer>
+  </main>
+
+  <datalist id="room-people"></datalist>
+
+  <dialog id="join-dialog" aria-labelledby="join-title">
+    <form id="join-form" class="room-form">
+      <h2 id="join-title">Join the Simps room</h2>
+      <p>Open your invite link or enter its room code here.</p>
+      <label>Room code <input name="code" type="password" autocomplete="off" required></label>
+      <p data-form-status class="form-status" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Join room</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="score-dialog" aria-labelledby="add-score-title">
+    <form id="score-form" class="room-form">
+      <h2 id="add-score-title">Add a score</h2>
+      <p>Enter the percentage from your Checkmate card.</p>
+      <label>Your name <input name="a" list="room-people" maxlength="70" required></label>
+      <label>You compared with <input name="b" list="room-people" maxlength="70" required></label>
+      <label>Score (%) <input type="number" name="score" min="0" max="100" step="0.01" required></label>
+      <label class="checkbox"><input type="checkbox" name="approximate"> The card hid the decimal digit</label>
+      <p data-form-status class="form-status" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Save score</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="link-dialog" aria-labelledby="add-link-title">
+    <form id="link-form" class="room-form">
+      <h2 id="add-link-title">Share my link</h2>
+      <p>People with the room invite can open your Checkmate link.</p>
+      <label>Your name <input name="name" list="room-people" maxlength="70" required></label>
+      <label>Checkmate URL <input name="url" type="url" maxlength="170" required></label>
+      <label class="checkbox"><input type="checkbox" name="consent" required> This is my link and I want it listed in the room.</label>
+      <p data-form-status class="form-status" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Save link</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

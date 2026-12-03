@@ -106,7 +106,8 @@ function loadRoom_(store) {
     method: seed.method + " Members can add Checkmate scores and share their own links.",
     pairs: Array.from(pairs.values()),
     officialMatches: seed.officialMatches,
-    links: links
+    links: links,
+    posts: seed.posts || []
   };
 }
 
