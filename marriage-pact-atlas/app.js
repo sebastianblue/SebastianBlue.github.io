@@ -2,13 +2,11 @@
 
 const $ = (id) => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
-const graphWidth = 760;
-const graphHeight = 400;
 const plotLimit = 72;
 const bins = ["0–<20", "20–<40", "40–<60", "60–<80", "80–100"];
 const names = ["Avery", "Blair", "Casey", "Devin", "Ellis", "Finley", "Jules", "Morgan", "Riley", "Sage", "Tatum", "Val"];
 const demo = {
-  title: "Explore who compared scores and how the numbers shake out.",
+  title: "Sample comparisons",
   method: "The demo uses fictional scores. Load a results JSON file to explore your own data. Files are read on this device and cleared when you reload.",
   pairs: [
     [0, 1, 64.2], [0, 4, 39.7], [0, 6, 94.3], [0, 9, 76.2], [0, 10, 28.5],
@@ -21,7 +19,6 @@ const demo = {
 };
 
 const state = { data: null, person: "", minimum: 0, sort: "high", view: "network" };
-let graph = { edges: [], nodes: [] };
 let importID = 0;
 const integer = new Intl.NumberFormat("en");
 const decimal = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
@@ -120,66 +117,6 @@ function svgTitle(node, text) {
   node.append(title);
 }
 
-function layout(people, pairs) {
-  const nodes = new Map(people.map((name, index) => {
-    const angle = index * 2 * Math.PI / people.length - Math.PI / 2;
-    return [name, {
-      x: graphWidth / 2 + 210 * Math.cos(angle),
-      y: graphHeight / 2 + 135 * Math.sin(angle),
-      dx: 0, dy: 0, degree: 0
-    }];
-  }));
-  const points = [...nodes.values()];
-  const edges = pairs.map(({ a, b }) => {
-    const from = nodes.get(a);
-    const to = nodes.get(b);
-    from.degree++;
-    to.degree++;
-    return [from, to];
-  });
-  const linkLength = Math.max(70, Math.min(170, 190 - people.length * 2.3));
-
-  for (let tick = 0; tick < 205; tick++) {
-    for (let i = 0; i < points.length; i++) {
-      const a = points[i];
-      a.dx = (graphWidth / 2 - a.x) * .023;
-      a.dy = (graphHeight / 2 - a.y) * .034;
-    }
-    for (let i = 0; i < points.length; i++) {
-      const a = points[i];
-      for (let j = i + 1; j < points.length; j++) {
-        const b = points[j];
-        const dx = a.x - b.x || .01;
-        const dy = a.y - b.y;
-        const distance = Math.max(3, Math.hypot(dx, dy));
-        const force = Math.min(20, 145000 / (distance * distance));
-        const fx = dx * force / distance;
-        const fy = dy * force / distance;
-        a.dx += fx;
-        a.dy += fy;
-        b.dx -= fx;
-        b.dy -= fy;
-      }
-    }
-    for (const [a, b] of edges) {
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const distance = Math.max(1, Math.hypot(dx, dy));
-      const strength = (distance - linkLength) * .052 / distance;
-      a.dx += dx * strength;
-      a.dy += dy * strength;
-      b.dx -= dx * strength;
-      b.dy -= dy * strength;
-    }
-    const step = .62 * (1 - tick / 230);
-    for (const node of points) {
-      node.x = Math.max(65, Math.min(graphWidth - 65, node.x + node.dx * step));
-      node.y = Math.max(28, Math.min(graphHeight - 43, node.y + node.dy * step));
-    }
-  }
-  return nodes;
-}
-
 function shortNames(people) {
   const firsts = people.map((name) => name.split(/\s+/)[0]);
   const counts = new Map();
@@ -189,85 +126,6 @@ function shortNames(people) {
     const compact = counts.get(first) > 1 ? name : first;
     return [name, compact.length > 18 ? compact.slice(0, 17) + "…" : compact];
   }));
-}
-
-function buildNetwork(data) {
-  const svg = $("network");
-  const message = $("graph-message");
-  svg.replaceChildren();
-  svg.setAttribute("viewBox", "0 0 " + graphWidth + " " + graphHeight);
-  graph = { edges: [], nodes: [] };
-  if (data.people.length > plotLimit) {
-    svg.hidden = true;
-    message.hidden = false;
-    message.textContent = "This network supports up to " + plotLimit + " people. Filter the score table or pair grid to explore this file.";
-    return;
-  }
-  svg.hidden = false;
-  message.hidden = true;
-
-  const positions = layout(data.people, data.pairs);
-  const labels = shortNames(data.people);
-  const links = svgElement("g");
-  const vertices = svgElement("g");
-
-  for (const pair of data.pairs.toSorted((a, b) => a.score - b.score)) {
-    const a = positions.get(pair.a);
-    const b = positions.get(pair.b);
-    const edge = svgElement("line", {
-      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-      class: "edge band-" + band(pair.score),
-      "stroke-width": 1.15 + pair.score * .023
-    });
-    svgTitle(edge, pair.a + " and " + pair.b + " · " + pairScore(pair));
-    links.append(edge);
-    graph.edges.push({ edge, pair });
-  }
-
-  for (const [name, node] of positions) {
-    const radius = 6 + Math.min(7, Math.sqrt(node.degree) * 1.95);
-    const group = svgElement("g", {
-      class: "person", role: "button", tabindex: 0, "aria-pressed": "false",
-      "aria-label": name + ", " + node.degree + (node.degree === 1 ? " reported pair" : " reported pairs"),
-      transform: "translate(" + node.x + " " + node.y + ")"
-    });
-    const label = svgElement("text", { class: "node-label", y: radius + 15 });
-    label.textContent = labels.get(name);
-    svgTitle(group, name);
-    group.append(
-      svgElement("circle", { class: "node-halo", r: radius + 4.2 }),
-      svgElement("path", {
-        class: "node",
-        d: "M0 9 -9 .6C-16-6.5-7.8-14 .0-7 7.8-14 16-6.5 9 .6Z",
-        transform: "scale(" + (radius / 12) + ")"
-      }),
-      label
-    );
-    const select = () => setPerson(state.person === name ? "" : name);
-    group.addEventListener("click", select);
-    group.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        select();
-      }
-    });
-    vertices.append(group);
-    graph.nodes.push({ group, name });
-  }
-  svg.append(links, vertices);
-}
-
-function updateNetwork(active) {
-  for (const { edge, pair } of graph.edges) {
-    const visible = active.has(pair.a) && active.has(pair.b) && pair.score >= state.minimum &&
-      (!state.person || pair.a === state.person || pair.b === state.person);
-    edge.classList.toggle("inactive", !visible);
-    edge.classList.toggle("selected", visible && Boolean(state.person));
-  }
-  for (const { group, name } of graph.nodes) {
-    group.classList.toggle("inactive", !active.has(name) && state.person !== name);
-    group.setAttribute("aria-pressed", String(state.person === name));
-  }
 }
 
 function showMatrix(pairs, active) {
@@ -316,8 +174,10 @@ function showMatrix(pairs, active) {
 
 function showHistogram(pairs) {
   const counts = bins.map(() => 0);
+  const totals = bins.map(() => 0);
   for (const pair of pairs) counts[band(pair.score)]++;
-  const max = Math.max(1, ...counts);
+  for (const pair of state.data.pairs) totals[band(pair.score)]++;
+  const max = Math.max(1, ...totals);
   const bars = element("ol", "", "hist-bars");
   bars.setAttribute("aria-label", "Number of reported scores by percent range");
   bins.forEach((label, i) => {
@@ -325,10 +185,9 @@ function showHistogram(pairs) {
     li.setAttribute("aria-label", label + " percent, " + counts[i] + " pairs");
     const track = element("div", "", "bar-track");
     const bar = element("span", "", "bar band-" + i);
-    bar.style.setProperty("--height", 91 * counts[i] / max + "%");
-    bar.append(element("span", String(counts[i]), "bar-count"));
+    bar.style.setProperty("--bar-size", 100 * counts[i] / max + "%");
     track.append(bar);
-    li.append(track, element("span", label, "bin-label"));
+    li.append(element("span", label + "%", "bin-label"), track, element("span", String(counts[i]), "bar-count"));
     bars.append(li);
   });
   $("histogram").replaceChildren(bars);
@@ -369,10 +228,21 @@ function showMatches(matches) {
   }));
 }
 
+function visiblePairs() {
+  return state.data.pairs.filter((pair) => pair.score >= state.minimum &&
+    (!state.person || pair.a === state.person || pair.b === state.person));
+}
+
+function paintNetwork(pairs) {
+  if (state.view === "network") {
+    compatibilityMap.render(state.data, pairs, state.person, state.minimum, (name) =>
+      setPerson(state.person === name ? "" : name));
+  }
+}
+
 function render() {
   const data = state.data;
-  const pairs = data.pairs.filter((pair) => pair.score >= state.minimum &&
-    (!state.person || pair.a === state.person || pair.b === state.person));
+  const pairs = visiblePairs();
   const active = new Set(pairs.flatMap((pair) => [pair.a, pair.b]));
   const ranked = pairs.toSorted((a, b) => a.score - b.score);
   const highest = ranked.at(-1);
@@ -396,16 +266,19 @@ function render() {
   $("row-count").textContent = integer.format(pairs.length) + (pairs.length === 1 ? " comparison" : " comparisons") + " shown";
   $("network-summary").textContent = state.person
     ? pairs.length + (pairs.length === 1 ? " reported pair with " : " reported pairs with ") + state.person
-    : "Each line represents one reported comparison.";
+    : "Reported Checkmate comparisons";
   $("network-hint").textContent = state.view === "matrix"
     ? "Scroll across to compare more people."
-    : "Select a name to focus on their pairs.";
+    : state.person
+      ? "Closer to the center means a higher score."
+      : "Spacing is approximate. Select a heart to compare exact distances.";
   $("network-view").hidden = state.view !== "network";
+  $("network-legend").hidden = state.view !== "network";
   $("matrix-view").hidden = state.view !== "matrix";
   $("show-network").setAttribute("aria-pressed", String(state.view === "network"));
   $("show-matrix").setAttribute("aria-pressed", String(state.view === "matrix"));
 
-  updateNetwork(active);
+  paintNetwork(pairs);
   if (state.view === "matrix") showMatrix(pairs, active);
   showHistogram(pairs);
   showTable(pairs);
@@ -434,7 +307,6 @@ function setData(data, mode, preserve = false) {
   $("coverage-number").textContent = Math.round(100 * coverage) + "%";
   $("coverage-progress").value = coverage;
   $("coverage-note").textContent = integer.format(data.pairs.length) + " of " + integer.format(possible) + " possible pairs among " + integer.format(data.people.length) + " people in the file.";
-  buildNetwork(data);
   showMatches(data.matches);
   render();
 }
@@ -492,3 +364,4 @@ $("show-matrix").addEventListener("click", () => {
 });
 
 setData(normalize(demo, "demo.json"), "demo");
+new ResizeObserver(() => paintNetwork(visiblePairs())).observe($("network-view"));

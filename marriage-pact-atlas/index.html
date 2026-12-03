@@ -7,22 +7,23 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <title>Marriage Pact Atlas</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=map2">
+  <script src="./network.js?v=map2" defer></script>
+  <script src="./app.js?v=map2" defer></script>
   <script src="./room.js" id="room-script" data-endpoint="https://script.google.com/macros/s/AKfycbwxw4Y0BIRMZQxANDjTeY8DvVdxPExyzxzwElTlQ_uqNxOZ4hbwazbHCrr6zbi-t0c/exec" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap nav">
-      <div class="wordmark">
+      <h1 id="title" class="wordmark">
         <span class="mark" aria-hidden="true">
           <svg viewBox="0 0 30 30" fill="currentColor">
             <path d="M15 24.5 6 16c-4.9-4.9 1.5-11.7 6.2-7.6L15 11l2.8-2.6c4.7-4.1 11.1 2.7 6.2 7.6z"/>
             <path d="M9 12.7c-.5-1.4.6-2.6 1.8-2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/>
           </svg>
         </span>
-        Pact Atlas
-      </div>
+        <span>Marriage Pact <em>Atlas</em></span>
+      </h1>
       <div class="nav-actions">
         <span id="data-badge" class="data-badge">Demo data</span>
         <button type="button" id="open-file" class="secondary">Open file</button>
@@ -32,19 +33,17 @@
     </div>
   </header>
   <main class="wrap">
-    <section class="intro" aria-labelledby="title">
-      <div class="headline">
-        <h1 id="title">Marriage Pact <em>Atlas</em><svg class="sparkles" aria-hidden="true" viewBox="0 0 70 69"><path d="M27 3c1.9 16.4 7.6 22.1 24 24-16.4 1.9-22.1 7.6-24 24C25.1 34.6 19.4 28.9 3 27 19.4 25.1 25.1 19.4 27 3z"/><path d="M57 35c1 10 4 13 12 14-8 1-11 4-12 14-1-10-4-13-12-14 8-1 11-4 12-14z"/></svg></h1>
-        <p id="dataset-intro">Explore who compared scores and how the numbers shake out.</p>
+    <section class="intro" aria-label="Current dataset">
+      <div>
+        <p id="dataset-intro" class="dataset-title">Sample comparisons</p>
+        <p id="import-status" class="data-note" role="status">Open a results file or use your invite to see your scores.</p>
       </div>
-      <p id="import-status" class="data-note" role="status">Viewing fictional data. Open a results JSON file to see your scores. The file stays in your browser.</p>
-    </section>
-
-    <section id="room-toolbar" class="room-toolbar" aria-label="Simps room actions" hidden>
-      <a class="secondary" href="#checkmate-links">Checkmate links</a>
-      <button type="button" id="add-score" class="primary">Add a score</button>
-      <button type="button" id="refresh-room" class="plain">Refresh scores</button>
-      <p id="room-status" role="status"></p>
+      <div id="room-toolbar" class="room-toolbar" role="group" aria-label="Simps room actions" hidden>
+        <a class="plain" href="#checkmate-links">Checkmate links</a>
+        <button type="button" id="refresh-room" class="plain">Refresh</button>
+        <button type="button" id="add-score" class="primary">Add a score</button>
+        <p id="room-status" role="status"></p>
+      </div>
     </section>
 
     <section aria-labelledby="overview-heading" class="overview">
@@ -57,36 +56,42 @@
       </dl>
     </section>
 
-    <section class="filters" aria-label="Filter results">
-      <div class="control person-control">
-        <label for="person-filter">Person</label>
-        <select id="person-filter"><option value="">Everyone</option></select>
-      </div>
-      <div class="control score-control">
-        <label for="score-filter">Minimum score</label>
-        <input type="range" id="score-filter" min="0" max="100" value="0">
-        <output for="score-filter" id="score-threshold">0%</output>
-      </div>
-      <button type="button" id="clear-filters" class="plain" disabled>Clear filters</button>
-    </section>
-
     <div class="visuals">
       <section class="panel network-panel" aria-labelledby="relationships-title">
         <div class="panel-head">
-          <div><h2 id="relationships-title">Reported connections</h2><p id="network-summary">Each line represents one reported comparison.</p></div>
-          <div class="view-switch" aria-label="Connections view">
+          <div><h2 id="relationships-title">Compatibility map</h2><p id="network-summary">Reported Checkmate comparisons</p></div>
+          <div class="view-switch" role="group" aria-label="Connections view">
             <button type="button" id="show-network" aria-pressed="true">Network</button>
             <button type="button" id="show-matrix" aria-pressed="false">Pair grid</button>
           </div>
         </div>
+        <section class="filters" aria-label="Filter results">
+          <div class="control person-control">
+            <label for="person-filter">Focus</label>
+            <select id="person-filter"><option value="">Everyone</option></select>
+          </div>
+          <div class="control score-control">
+            <label for="score-filter">Minimum score</label>
+            <input type="range" id="score-filter" min="0" max="100" value="0">
+            <output for="score-filter" id="score-threshold">0%</output>
+          </div>
+          <button type="button" id="clear-filters" class="plain" disabled>Clear filters</button>
+        </section>
         <div class="graph-container" id="network-view">
           <svg id="network" role="group" aria-label="Network of reported compatibility scores"></svg>
           <p class="empty graph-message" id="graph-message" hidden></p>
         </div>
         <div id="matrix-view" class="matrix-container" hidden></div>
         <div class="panel-foot">
-          <div class="score-key" aria-label="Score colors">
-            <span>Score</span><span class="score-ramp" aria-hidden="true"></span><span>Low</span><span>High</span>
+          <div id="network-legend" class="map-key">
+            <span class="heart-key">
+              <svg aria-hidden="true" viewBox="0 0 36 20"><path d="M7 15C5 13 2 11 2 8C2 5 5 4 7 7C9 4 12 5 12 8C12 11 9 13 7 15Z"/><path d="M23 19C19 16 14 13 14 7C14 1 20 0 23 5C26 0 32 1 32 7C32 13 27 16 23 19Z"/></svg>
+              More reports, bigger heart
+            </span>
+            <span class="score-key">
+              <svg aria-hidden="true" viewBox="0 0 34 20"><path d="M1 7h32"/><path d="M1 14h32"/></svg>
+              Higher score, thicker line
+            </span>
           </div>
           <span id="network-hint">Select a name to focus on their pairs.</span>
         </div>
