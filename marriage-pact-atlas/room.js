@@ -9,9 +9,10 @@
   const slackPost = /^https:\/\/stanfordimprovisors\.slack\.com\/archives\/[A-Z0-9]+\/p\d+(?:\?thread_ts=\d+\.\d+)?$/;
   const inviteKey = "pact-atlas-room-invite";
   const deviceKey = "pact-atlas-link-editor";
-  const linkedNamesKey = "pact-atlas-linked-names";
+  const namePickers = document.querySelectorAll("[data-roster]");
   let invite = "";
   let signature = "";
+  let rosterSignature = "";
   let lastName = "";
   let sequence = 0;
   let applied = 0;
@@ -35,19 +36,13 @@
     putStorage("localStorage", deviceKey, editorKey);
   }
 
-  let linkedNames;
-  try {
-    linkedNames = new Set(JSON.parse(getStorage("localStorage", linkedNamesKey) || "[]"));
-  } catch {
-    linkedNames = new Set();
-  }
   const nameKey = (name) => name.trim().replace(/\s+/g, " ").normalize("NFKC").toLowerCase();
 
   async function api(code, action, fields = {}) {
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify({ ...fields, code, action }),
+      body: JSON.stringify({ ...fields, editKey: editorKey, code, action }),
       credentials: "omit",
       referrerPolicy: "no-referrer",
       signal: AbortSignal.timeout(20000)
@@ -85,7 +80,7 @@
     }
     for (const entry of Array.isArray(links) ? links : []) {
       if (typeof entry.name === "string" && linkPattern.test(entry.url)) {
-        directory.set(nameKey(entry.name), { name: entry.name, url: entry.url, direct: true });
+        directory.set(nameKey(entry.name), { name: entry.name, url: entry.url, direct: true, editable: entry.editable === true });
       }
     }
     return [...directory.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -93,7 +88,7 @@
 
   function showLinks(links) {
     $("link-empty").hidden = Boolean(links.length);
-    $("link-list").replaceChildren(...links.map(({ name, url, direct }) => {
+    $("link-list").replaceChildren(...links.map(({ name, url, direct, editable }) => {
       const row = element("li");
       const link = element("a", name);
       link.href = url;
@@ -106,17 +101,14 @@
       add.setAttribute("aria-label", "Add a score with " + name);
       add.addEventListener("click", () => openScore(name));
       row.append(link, add);
-      if (direct && linkedNames.has(nameKey(name))) {
+      if (editable) {
         const remove = element("button", "Remove", "plain");
         remove.type = "button";
         remove.setAttribute("aria-label", "Remove your link for " + name);
         remove.addEventListener("click", async () => {
           remove.disabled = true;
           try {
-            const result = await send("unlink", { name, editKey: editorKey });
-            linkedNames.delete(nameKey(name));
-            putStorage("localStorage", linkedNamesKey, JSON.stringify([...linkedNames]));
-            apply(result);
+            apply(await send("unlink", { name }));
             $("room-status").textContent = "Your Checkmate link was removed.";
           } catch (error) {
             $("room-status").textContent = error.message;
@@ -129,6 +121,21 @@
     }));
   }
 
+  function showRoster(people) {
+    const roster = [...new Set(people)].sort((a, b) => a.localeCompare(b));
+    const next = JSON.stringify(roster);
+    if (next === rosterSignature) return;
+    rosterSignature = next;
+    for (const select of namePickers) {
+      const selected = select.value;
+      select.replaceChildren(
+        new Option(select.options[0].textContent, ""),
+        ...roster.map((name) => new Option(name, name))
+      );
+      select.value = roster.includes(selected) ? selected : "";
+    }
+  }
+
   function apply({ room, ticket, epoch }) {
     if (epoch !== generation || ticket < applied) return;
     applied = ticket;
@@ -137,8 +144,7 @@
       const data = normalize(room, "simps-room.json");
       const links = readLinks(room.links, room.posts);
       setData(data, "room", Boolean(signature));
-      const people = new Set([...data.people, ...links.map(({ name }) => name)]);
-      $("room-people").replaceChildren(...[...people].sort((a, b) => a.localeCompare(b)).map((name) => new Option(name)));
+      showRoster(Array.isArray(room.roster) ? room.roster : [...data.people, ...links.map(({ name }) => name)]);
       showLinks(links);
       signature = next;
     }
@@ -181,7 +187,7 @@
     $("room-toolbar").hidden = true;
     $("checkmate-links").hidden = true;
     $("link-list").replaceChildren();
-    $("room-people").replaceChildren();
+    showRoster([]);
     $("room-status").textContent = "";
     if (toFile) return;
     setData(normalize(demo, "demo.json"), "demo");
@@ -233,16 +239,23 @@
   });
   formHandler("link-form", async (values) => {
     const name = values.get("name").trim();
-    const result = await send("link", { name, url: values.get("url"), consent: values.has("consent"), editKey: editorKey });
-    linkedNames.add(nameKey(name));
-    putStorage("localStorage", linkedNamesKey, JSON.stringify([...linkedNames]));
-    apply(result);
+    apply(await send("link", { name, url: values.get("url"), consent: values.has("consent") }));
     lastName = name;
     $("room-status").textContent = "Checkmate link shared with the room.";
+  });
+  formHandler("name-form", async (values) => {
+    apply(await send("request-name", { name: values.get("name") }));
+    $("room-status").textContent = "Name request saved for review.";
   });
 
   for (const button of document.querySelectorAll("[data-close]")) {
     button.addEventListener("click", () => button.closest("dialog").close());
+  }
+  for (const button of document.querySelectorAll("[data-request-name]")) {
+    button.addEventListener("click", () => {
+      button.closest("dialog").close();
+      openDialog("name-dialog");
+    });
   }
   $("room-toggle").hidden = false;
   $("room-toggle").addEventListener("click", () => invite ? leave(false) : openDialog("join-dialog"));

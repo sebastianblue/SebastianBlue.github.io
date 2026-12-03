@@ -7,10 +7,10 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <title>Marriage Pact Atlas</title>
-  <link rel="stylesheet" href="./styles.css?v=map2">
+  <link rel="stylesheet" href="./styles.css?v=roster">
   <script src="./network.js?v=map2" defer></script>
   <script src="./app.js?v=map2" defer></script>
-  <script src="./room.js" id="room-script" data-endpoint="https://script.google.com/macros/s/AKfycbwxw4Y0BIRMZQxANDjTeY8DvVdxPExyzxzwElTlQ_uqNxOZ4hbwazbHCrr6zbi-t0c/exec" defer></script>
+  <script src="./room.js?v=roster" id="room-script" data-endpoint="https://script.google.com/macros/s/AKfycbwxw4Y0BIRMZQxANDjTeY8DvVdxPExyzxzwElTlQ_uqNxOZ4hbwazbHCrr6zbi-t0c/exec" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -148,8 +148,6 @@
     </footer>
   </main>
 
-  <datalist id="room-people"></datalist>
-
   <dialog id="join-dialog" aria-labelledby="join-title">
     <form id="join-form" class="room-form">
       <h2 id="join-title">Join the Simps room</h2>
@@ -164,8 +162,9 @@
     <form id="score-form" class="room-form">
       <h2 id="add-score-title">Add a score</h2>
       <p>Enter the percentage from your Checkmate card.</p>
-      <label>Your name <input name="a" list="room-people" maxlength="70" required></label>
-      <label>You compared with <input name="b" list="room-people" maxlength="70" required></label>
+      <label>Your name <select name="a" data-roster required><option value="">Choose your name</option></select></label>
+      <label>You compared with <select name="b" data-roster required><option value="">Choose the other person</option></select></label>
+      <p><button type="button" class="plain" data-request-name>Missing a name?</button></p>
       <label>Score (%) <input type="number" name="score" min="0" max="100" step="0.01" required></label>
       <label class="checkbox"><input type="checkbox" name="approximate"> The card hid the decimal digit</label>
       <p data-form-status class="form-status" role="status"></p>
@@ -177,11 +176,22 @@
     <form id="link-form" class="room-form">
       <h2 id="add-link-title">Share my link</h2>
       <p>People with the room invite can open your Checkmate link.</p>
-      <label>Your name <input name="name" list="room-people" maxlength="70" required></label>
+      <label>Your name <select name="name" data-roster required><option value="">Choose your name</option></select></label>
+      <p><button type="button" class="plain" data-request-name>Missing a name?</button></p>
       <label>Checkmate URL <input name="url" type="url" maxlength="170" required></label>
       <label class="checkbox"><input type="checkbox" name="consent" required> This is my link and I want it listed in the room.</label>
       <p data-form-status class="form-status" role="status"></p>
       <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Save link</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="name-dialog" aria-labelledby="request-name-title">
+    <form id="name-form" class="room-form">
+      <h2 id="request-name-title">Request a name</h2>
+      <p>The room organizer can add the name to the roster after checking it.</p>
+      <label>Name as shown in Slack <input name="name" maxlength="70" required></label>
+      <p data-form-status class="form-status" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="submit" class="primary">Save request</button></div>
     </form>
   </dialog>
 </body>
