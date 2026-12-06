@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Seven rounds of Stanford Improvisors lore from 2025 and 2026.">
+  <title>SImps Krillion — The Holy Grail Edition</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #241c14;
+      --muted: #5f5140;
+      --paper: #fff8e6;
+      --cream: #f5e8c9;
+      --red: #b52b1c;
+      --yellow: #f4c64a;
+      --line: #c4ad87;
+      --display: Georgia, 'Times New Roman', serif;
+      --body: system-ui, -apple-system, sans-serif;
+      --label: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      font-family: var(--body);
+      color: var(--ink);
+      background: #30251b;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-width: 270px;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 3%, #654333 0, transparent 54%), #30251b;
+    }
+    button, input { font: inherit; }
+    button, summary, label[for] { cursor: pointer; }
+    a { color: #8f2118; text-underline-offset: 0.18em; }
+    :focus-visible { outline: 3px solid #0b6385; outline-offset: 4px; }
+    h1, h2, p { margin: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .poster {
+      max-width: 1040px;
+      margin: clamp(18px, 6vw, 70px) auto;
+      width: calc(100% - clamp(24px, 7vw, 100px));
+      background-color: var(--paper);
+      background-image: radial-gradient(#2c1e1516 0.55px, transparent 0.7px);
+      background-size: 5px 5px;
+      border: 1px solid #fff6df;
+      box-shadow: 0 14px 55px #1a100bb0, 6px 6px 0 #b3894f;
+    }
+    .masthead, .poster-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px 24px;
+      align-items: center;
+      padding: 16px clamp(20px, 4.5vw, 48px);
+      font: 700 0.84rem/1.3 var(--label);
+      text-transform: uppercase;
+      letter-spacing: 0.075em;
+    }
+    .masthead { border-bottom: 2px solid var(--ink); }
+    .masthead span:last-child { color: #8e261c; text-align: right; }
+    .poster-footer { border-top: 1px solid var(--line); color: var(--muted); }
+
+    .cover { display: grid; grid-template-columns: 1.6fr 1fr; }
+    .cover-copy { padding: clamp(26px, 5vw, 57px) clamp(20px, 4.5vw, 48px); }
+    .cover-title {
+      font: 900 clamp(4.2rem, 12vw, 8.1rem)/0.81 var(--display);
+      letter-spacing: -0.087em;
+      margin: 0 0 22px -0.047em;
+      color: var(--red);
+    }
+    .cover-title span { display: block; }
+    .edition {
+      max-width: max-content;
+      font: italic bold clamp(1.3rem, 4vw, 2rem)/1.2 var(--display);
+      padding-bottom: 6px;
+      border-bottom: 3px solid var(--red);
+    }
+    .instructions { max-width: 34ch; margin-top: 24px; font-size: 1.05rem; line-height: 1.55; }
+    .cover-actions { display: flex; gap: 16px 20px; flex-wrap: wrap; align-items: center; margin-top: 24px; }
+    .check-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.93rem; font-weight: 650; }
+    input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
+
+    .cover-art {
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 295px;
+      border-left: 2px solid var(--ink);
+      background: repeating-conic-gradient(from -3deg at 50% 47%, #b22b1e 0deg 9deg, #9b241b 9deg 18deg);
+    }
+    .cover-art::after {
+      position: absolute;
+      content: '';
+      pointer-events: none;
+      inset: 0;
+      background-image: radial-gradient(#fce5a550 0.5px, transparent 0.7px);
+      background-size: 5px 5px;
+    }
+    .seal {
+      width: min(75%, 260px);
+      aspect-ratio: 1;
+      position: relative;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 4px solid var(--yellow);
+      outline: 1px solid var(--yellow);
+      outline-offset: 8px;
+      background: #311d16;
+      transform: rotate(-10deg);
+      box-shadow: 11px 15px 0 #4d211b98;
+    }
+    .chalice { width: 49%; height: 57%; display: grid; justify-items: center; grid-template-rows: 50% 34% 16%; }
+    .chalice i { display: block; background: var(--yellow); }
+    .chalice .bowl { width: 100%; border-radius: 2px 2px 46% 46% / 2px 2px 88% 88%; box-shadow: inset 9px 0 #ffe091; }
+    .chalice .stem { width: 26%; clip-path: polygon(0 0, 100% 0, 82% 60%, 95% 100%, 5% 100%, 18% 60%); }
+    .chalice .foot { width: 68%; border-radius: 70% 70% 10% 10%; }
+    .glint {
+      position: absolute;
+      width: 12%;
+      aspect-ratio: 1;
+      background: #fff3c6;
+      clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    }
+    .glint.one { top: 15%; left: 70%; }
+    .glint.two { top: 61%; left: 14%; width: 8%; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 10px 17px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-weight: 800;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .button:hover { background: #ffdb74; }
+    .button:active { box-shadow: 1px 1px 0 var(--ink); transform: translate(2px, 2px); }
+    .button.secondary { background: transparent; box-shadow: none; }
+    .button.secondary:hover { background: var(--cream); }
+
+    .stage, .results { padding: clamp(22px, 4.5vw, 48px); }
+    .stage { min-height: 495px; }
+    .stage-head, .result-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px 32px;
+    }
+    .round-label, .small-label, .round-theme { font: 700 0.9rem/1.3 var(--label); text-transform: uppercase; letter-spacing: .065em; }
+    .round-label, .round-theme { color: #8e261c; }
+    .score-now { white-space: nowrap; font: 700 1.06rem/1.3 var(--label); }
+    .round-track { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; list-style: none; margin: 13px 0 28px; padding: 0; }
+    .round-track li { height: 10px; border: 1px solid #a89676; border-radius: 1px; background: #e6d6b5; }
+    .round-track li.current { background: var(--red); border-color: var(--red); }
+    .round-track li.scored { background: #72501e; border-color: #72501e; }
+    .round-track li.missed { background: repeating-linear-gradient(-45deg, #736754 0 2px, transparent 2px 4px); }
+    .prompt {
+      font: bold clamp(1.75rem, 4.5vw, 3.35rem)/1.08 var(--display);
+      letter-spacing: -0.033em;
+      max-width: 28ch;
+      margin: 7px 0 24px;
+    }
+    .timer { max-width: 44ch; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--muted); }
+    .timer strong { min-width: 3ch; font: 700 1rem var(--label); font-variant-numeric: tabular-nums; }
+    .timer progress { width: 100%; height: 9px; accent-color: #8d391c; }
+    .timer.low { color: #8f2118; }
+    .answer-row { display: flex; gap: 12px; max-width: 720px; }
+    .answer-row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 3px; background: #fffefa; color: var(--ink); font-size: 1.12rem; }
+    .skip { border: 0; color: #73271e; background: none; padding: 9px 3px; margin-top: 9px; min-height: 40px; text-decoration: underline; text-underline-offset: .2em; }
+    .round-result { max-width: 720px; border-top: 1px solid var(--line); padding-top: 16px; }
+    .round-result .verdict { font-size: 1.15rem; line-height: 1.4; font-weight: 750; overflow-wrap: anywhere; }
+    .round-result .round-points { margin: 5px 0 18px; color: #8e261c; font: 700 1rem/1.45 var(--label); }
+
+    .result-top { align-items: flex-end; padding-bottom: 20px; border-bottom: 2px solid var(--ink); }
+    .result-title { font: 800 clamp(2.3rem, 5vw, 4.25rem)/0.95 var(--display); letter-spacing: -0.05em; margin-top: 8px; }
+    .result-total { color: var(--red); font: 800 clamp(2.5rem, 7vw, 5rem)/.82 var(--display); white-space: nowrap; }
+    .result-total span { color: var(--muted); font: 700 0.95rem var(--label); }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 18px 0 24px; }
+    .copy-status { padding-top: 10px; font-size: .9rem; color: var(--muted); }
+    .copy-fallback { display: block; width: 100%; max-width: 520px; margin: 0 0 15px; min-height: 96px; padding: 8px; font: 0.95rem var(--label); }
+    .result-list { margin: 0; padding: 0; list-style: none; }
+    .result-item { border-top: 1px solid var(--line); }
+    .result-item:last-child { border-bottom: 1px solid var(--line); }
+    .result-item summary { padding: 14px 0; font-weight: 740; }
+    .result-item summary::marker { color: var(--red); }
+    .result-item summary .round-earned { float: right; margin-left: 10px; color: #8e261c; font: 700 .93rem/1.55 var(--label); }
+    .result-item summary .round-topic { margin-right: 10px; }
+    .result-item summary .round-your-answer { color: var(--muted); font-size: .91rem; font-weight: 500; overflow-wrap: anywhere; }
+    .result-item .review { padding: 0 0 18px 15px; line-height: 1.5; }
+    .result-item .review p { max-width: 68ch; margin-bottom: 8px; }
+    .answer-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 18px; list-style: none; padding: 0; margin: 11px 0; }
+    .answer-key li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dotted var(--line); font-size: .92rem; }
+    .answer-key li.got-it { font-weight: 800; }
+    .key-points { flex: 0 0 4ch; text-align: right; color: #82251a; font: 700 .87rem/1.6 var(--label); white-space: nowrap; }
+    .sources { display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: .9rem; }
+
+    @media (max-width: 660px) {
+      .cover { grid-template-columns: 1fr; }
+      .cover-art { border-left: 0; border-top: 2px solid var(--ink); min-height: 212px; }
+      .seal { width: 140px; }
+      .cover-title { font-size: clamp(3.8rem, 17vw, 6.2rem); }
+      .stage { min-height: 430px; }
+      .round-track { margin-bottom: 23px; }
+      .result-top { flex-wrap: wrap; }
+      .masthead, .poster-footer { font-size: .78rem; }
+    }
+    @media (max-width: 390px) {
+      .answer-row { flex-direction: column; align-items: stretch; }
+      .masthead, .poster-footer { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <header class="masthead">
+      <span>The Stanford Improvisors</span>
+      <span>2025 &amp; 2026</span>
+    </header>
+
+    <section class="cover" id="cover" aria-labelledby="title">
+      <div class="cover-copy">
+        <h1 id="title" class="cover-title" tabindex="-1"><span>SImps</span> <span>Krillion</span></h1>
+        <p class="edition">The Holy Grail Edition</p>
+        <p class="instructions">Seven prompts from two years of SImps lore. You have 25 seconds to give one answer per round. A deep cut gets you more points.</p>
+        <div class="cover-actions">
+          <button type="button" class="button" id="start">Start the game</button>
+          <label for="untimed" class="check-label"><input type="checkbox" id="untimed"> Play untimed</label>
+        </div>
+      </div>
+      <div class="cover-art" aria-hidden="true">
+        <div class="seal">
+          <div class="glint one"></div>
+          <div class="glint two"></div>
+          <div class="chalice"><i class="bowl"></i><i class="stem"></i><i class="foot"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="stage" hidden aria-labelledby="prompt">
+      <div class="stage-head">
+        <p class="round-label" id="round-label"></p>
+        <output class="score-now" id="score-now" aria-label="Total points"></output>
+      </div>
+      <ol id="round-track" class="round-track" aria-label="Round progress"></ol>
+      <p class="round-theme" id="round-theme"></p>
+      <h2 id="prompt" class="prompt" tabindex="-1"></h2>
+      <form id="answer-form" autocomplete="off">
+        <div class="timer" id="timer">
+          <progress id="time-bar" aria-label="Time left in this round" max="25" value="25"></progress>
+          <strong id="time-text" aria-hidden="true">25s</strong>
+        </div>
+        <p id="time-alert" class="sr-only" role="status"></p>
+        <div class="answer-row">
+          <label for="answer" class="sr-only">Your answer</label>
+          <input id="answer" type="text" placeholder="Your answer" maxlength="160" aria-describedby="prompt" spellcheck="false" required>
+          <button class="button" type="submit">Lock it in</button>
+        </div>
+        <button class="skip" type="button" id="pass">Pass this round</button>
+      </form>
+      <div class="round-result" id="round-result" hidden>
+        <p id="verdict" class="verdict" tabindex="-1" aria-describedby="round-points"></p>
+        <p id="round-points" class="round-points"></p>
+        <button class="button" type="button" id="next">Next round</button>
+      </div>
+    </section>
+
+    <section class="results" id="results" hidden aria-labelledby="result-title">
+      <div class="result-top">
+        <div>
+          <p class="round-label">The Holy Grail Edition</p>
+          <h2 class="result-title" id="result-title" tabindex="-1">That’s a show.</h2>
+        </div>
+        <p class="result-total"><strong id="result-score"></strong><span> / 700 pts</span></p>
+      </div>
+      <div class="result-actions">
+        <button class="button" type="button" id="copy-result">Copy score</button>
+        <button class="button secondary" type="button" id="replay">Play again</button>
+        <p class="copy-status" id="copy-status" role="status"></p>
+      </div>
+      <textarea class="copy-fallback" id="copy-fallback" aria-label="Score to copy" readonly hidden></textarea>
+      <p class="sr-only" id="review-label">Round review. Expand a round to see the answer key and its source.</p>
+      <ol class="result-list" id="result-list" aria-labelledby="review-label"></ol>
+    </section>
+
+    <footer class="poster-footer">
+      <span>Holy Grail &amp; SImps Slack</span>
+      <span>Hand-picked rarity tiers</span>
+    </footer>
+  </main>
+
+  <script>
+    'use strict';
+
+    const springPitches = ['Spring ’26 Format Pitches · Holy Grail', 'https://docs.google.com/document/d/1Ro8gD_nOHD-b_UBHdggKOP9iMXnXfRti/edit'];
+    const dailyReview = ['May ’26 review · The Stanford Daily', 'https://stanforddaily.com/2026/05/18/the-joy-of-the-simps/'];
+    const winterRecap = ['Feb. 18 ’25 Mid-Q recap · Slack', 'https://stanfordimprovisors.slack.com/archives/C0386JDHWD7/p1739903396405649'];
+    const rounds = [
+      {
+        theme: 'Mid-Q warm-up',
+        prompt: 'Name a format the SImps performed at the Winter ’25 or Spring ’26 Mid-Qs.',
+        note: 'The February ’25 Slack recap names two formats. The Daily reviewed the other two in May ’26.',
+        sources: [winterRecap, dailyReview],
+        answers: [
+          ['Improvised Bridgerton', 10, 'bridgerton'],
+          ['Improvised Top Gun', 30, 'top gun', 'topgun'],
+          ['Improvised Jukebox Musical', 60, 'jukebox', 'jukebox musical', 'jukebox musicals', 'improvised jukebox musicals'],
+          ['Degrees of Separation', 100, 'degrees', 'simps degrees of separation', 'six degrees of separation', '6 degrees of separation']
+        ]
+      },
+      {
+        theme: 'The pitch meeting',
+        prompt: 'Name a format pitched for both a Mid-Q and an EOQ in the Spring ’26 Grail slate.',
+        note: 'The pitches below were marked for both slots, including the Muppet Show pitch, which preferred a Mid-Q.',
+        sources: [springPitches],
+        answers: [
+          ['Disney Channel Original Movie', 10, 'dcom', 'disney channel original musical', 'improvised disney channel original movie'],
+          ['Improvised Muppet Show', 30, 'the muppet show', 'muppet show', 'muppets', 'improvised muppets'],
+          ['Actor’s Worst Nightmare', 30, 'actors nightmare', 'the actors worst nightmare', 'actor worst nightmare'],
+          ['Western', 60, 'improvised western', 'the western'],
+          ['Improvised Sci-Fi / Space Opera', 60, 'space opera', 'scifi', 'improvised scifi', 'improvised space opera', 'science fiction'],
+          ['SImps in Shorts', 85, 'shorts', 'simps shorts', 'simps in short shorts'],
+          ['Improvised Generational Saga', 85, 'generational saga', 'multigenerational saga', 'generation saga'],
+          ['SImps 2: Improvised Sequel', 100, 'simps 2', 'simps ii', 'improvised sequel', 'the sequel', 'simps sequel', 'sequel']
+        ]
+      },
+      {
+        theme: 'The jukebox',
+        prompt: 'Name a song title that made it into The Stanford Daily’s review of the Spring ’26 Jukebox Musicals.',
+        note: 'These titles came from the May ’26 review. The source also names the shows that some of the songs went into.',
+        sources: [dailyReview],
+        answers: [
+          ['Fishing and Cars', 10, 'fishing cars', 'cars and fishing'],
+          ['Twinkies', 30, 'twinky', 'twinkie', 'the twinkies'],
+          ['God’s Front Porch', 60, 'gods porch', 'god front porch'],
+          ['Boots and Boobs', 85, 'boots boobs', 'boobs and boots'],
+          ['Boy Bale of Hay', 100, 'the boy bale of hay', 'boy bale', 'bale of hay']
+        ]
+      },
+      {
+        theme: 'The cursed channel',
+        prompt: 'Name a show idea posted in #cursed-formats or #fake-announcements from June 13 through November ’26.',
+        note: 'The real posts include pitches, vague possibilities, and a fake June call for people to work two shows.',
+        sources: [
+          ['#cursed-formats · June ’26', 'https://stanfordimprovisors.slack.com/archives/C03DQB9J7EU/p1781363494413109'],
+          ['#fake-announcements · June ’26', 'https://stanfordimprovisors.slack.com/archives/C049VFFKG85/p1782486244077629']
+        ],
+        answers: [
+          ['Squirrelprov', 10, 'squirrel improv', 'improvised squirrels', 'squirrel'],
+          ['Improvised Family Dinner', 30, 'family dinner', 'improv family dinner', 'dinner with the family'],
+          ['Skeleton Island', 30, 'island of skeletons', 'improvised skeleton island'],
+          ['Duckprov', 60, 'duck improv', 'improvised ducks'],
+          ['MILFprov', 60, 'milf improv', 'improvised milfs'],
+          ['Improvised True Crime on KZSU', 85, 'improvised true crime', 'true crime', 'true crime on kzsu', 'true crime podcast', 'true crime improv', 'kzsu true crime'],
+          ['Improvised You Can See Everything', 85, 'you can see everything', 'improv you can see everything'],
+          ['Pineapple King', 100, 'the pineapple king', 'improvised pineapple king']
+        ]
+      },
+      {
+        theme: 'For the MImps',
+        prompt: 'Name a real musical mentioned in either the Folk Opera or Concept Musical pitch from Spring ’26.',
+        note: 'Four titles point toward Folk Opera. Two are offered as concept musicals and one comes up in a review cited by the pitch.',
+        sources: [springPitches],
+        answers: [
+          ['Hadestown', 10],
+          ['Company', 30, 'sondheim company'],
+          ['Once', 30, 'once the musical'],
+          ['A Chorus Line', 60, 'chorus line'],
+          ['Come from Away', 60, 'come away', 'cfa'],
+          ['The Band’s Visit', 85, 'bands visit', 'the band visit', 'band visit'],
+          ['Follies', 100, 'sondheim follies']
+        ]
+      },
+      {
+        theme: 'Holiday programming',
+        prompt: 'Name one of the detours filed under “Other Segments” in the Fall ’26 Holiday Special plan.',
+        note: 'The Grail plan gives these as possibilities for the variety show. Specific descriptions and short names both count.',
+        sources: [
+          ['Nondenominational Holiday Special plan · Holy Grail', 'https://docs.google.com/document/d/1JUjFappFmF02LfB9QVVphr_x4u97PQRt_pAJK95U6xA/edit?usp=drivesdk']
+        ],
+        answers: [
+          ['Friendly puppet show', 10, 'puppet show', 'puppets', 'puppet lesson', 'puppets teach a lesson'],
+          ['Holiday game show', 30, 'game show', 'holiday game', 'trivia show', 'family trivia', 'trivia'],
+          ['Putting up decorations', 30, 'decorating', 'decorations', 'hanging gingerbread men', 'hanging the gingerbread men', 'gingerbread men'],
+          ['Celebrity showcase', 60, 'celebrity performance', 'magician', 'magic trick', 'influencer showcase'],
+          ['Explaining the traditions', 60, 'explaining traditions', 'explain a tradition', 'explaining holiday traditions'],
+          ['Slapstick / breaking the set', 60, 'slapstick', 'breaking the set', 'vaudeville'],
+          ['Memory flashback', 85, 'flashback', 'flashbacks', 'memory segment', 'memory segments', 'holiday flashback'],
+          ['Holiday news', 85, 'holiday news bulletin', 'news bulletin', 'holiday news broadcast'],
+          ['TikTok challenges', 85, 'tiktok challenge', 'tiktok', 'tik tok dance'],
+          ['Family and guest superlatives', 85, 'superlatives', 'family superlatives', 'holiday superlatives'],
+          ['The kids put on a bad experimental performance', 85, 'bad experimental performance', 'experimental performance', 'bad performance', 'bad play', 'kids bad performance', 'kids put on a show'],
+          ['Breaking the form and calling Mom', 100, 'calling mom', 'call mom', 'calling your mom', 'breaking the form']
+        ]
+      },
+      {
+        theme: 'The 2025 deep cut',
+        prompt: 'Name any bit shouted out in the February ’25 Slack recap of the Degrees and Bridgerton Mid-Qs.',
+        note: 'The February 18 recap listed seven callbacks before turning to EOQ practices.',
+        sources: [winterRecap],
+        answers: [
+          ['Italian', 10, 'the italian', 'italians', 'italian bit'],
+          ['Brody from Wisconsin', 30, 'brody', 'wisconsin brody', 'brodie from wisconsin'],
+          ['Vendor Council', 60, 'the vendor council', 'vendor counsel', 'council of vendors'],
+          ['The Phone Man', 60, 'phone man', 'the phoneman', 'telephone man'],
+          ['Puppet Gov', 85, 'puppet govt', 'puppet government', 'puppet governor'],
+          ['Sheep of all people', 85, 'sheep', 'the sheep'],
+          ['Sock Alarm', 100, 'the sock alarm', 'sockalarm']
+        ]
+      }
+    ];
+
+    const tierNames = { 10: 'First thought', 30: 'Callback', 60: 'Deep cut', 85: 'Grail find', 100: 'Holy Grail' };
+    const roundSeconds = 25;
+    const ui = Object.fromEntries([
+      'cover', 'title', 'stage', 'results', 'start', 'untimed', 'round-label', 'score-now', 'round-track',
+      'round-theme', 'prompt', 'answer-form', 'timer', 'time-bar', 'time-text', 'time-alert', 'answer', 'pass',
+      'round-result', 'verdict', 'round-points', 'next', 'result-title', 'result-score', 'result-list',
+      'copy-result', 'copy-status', 'copy-fallback', 'replay'
+    ].map(id => [id, document.getElementById(id)]));
+
+    function answerKey(text) {
+      return text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9]/g, '');
+    }
+
+    const answerBanks = rounds.map(round => round.answers.map(([name, points, ...aliases]) => ({
+      name, points, keys: [...new Set([name, ...aliases].map(answerKey))]
+    })));
+
+    function distance(left, right) {
+      let previousPrevious;
+      let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+      for (let i = 1; i <= left.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= right.length; j++) {
+          const substitution = left[i - 1] === right[j - 1] ? 0 : 1;
+          row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + substitution);
+          if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) {
+            row[j] = Math.min(row[j], previousPrevious[j - 2] + 1);
+          }
+        }
+        previousPrevious = previous;
+        previous = row;
+      }
+      return previous[right.length];
+    }
+
+    function matchAnswer(roundIndex, guess) {
+      const key = answerKey(guess);
+      const answers = answerBanks[roundIndex];
+      const exact = answers.find(answer => answer.keys.includes(key));
+      if (exact || key.length < 6) return exact ?? null;
+
+      let closest = null;
+      let best = Infinity;
+      for (const answer of answers) {
+        for (const alias of answer.keys) {
+          const length = Math.min(key.length, alias.length);
+          const tolerance = length >= 16 ? 2 : length >= 6 ? 1 : 0;
+          if (tolerance === 0 || Math.abs(key.length - alias.length) > tolerance) continue;
+          const edits = distance(key, alias);
+          if (edits > tolerance) continue;
+          if (edits < best) {
+            best = edits;
+            closest = answer;
+          } else if (edits === best && closest !== answer) {
+            closest = null;
+          }
+        }
+      }
+      return closest;
+    }
+
+    let phase = 'cover';
+    let roundIndex = 0;
+    let timed = true;
+    let clock = null;
+    let deadline = null;
+    let lastSecond = roundSeconds;
+    let attempts = [];
+
+    function pointsSoFar() {
+      return attempts.reduce((total, attempt) => total + (attempt.match?.points ?? 0), 0);
+    }
+
+    function show(screen) {
+      for (const id of ['cover', 'stage', 'results']) ui[id].hidden = id !== screen;
+    }
+
+    function updateBoard() {
+      ui['score-now'].textContent = `${pointsSoFar()} pts`;
+      ui['round-track'].replaceChildren(...rounds.map((_, index) => {
+        const item = document.createElement('li');
+        const attempt = attempts[index];
+        if (attempt) item.className = attempt.match ? 'scored' : 'missed';
+        else if (index === roundIndex) item.className = 'current';
+        item.setAttribute('aria-label', `Round ${index + 1}${attempt ? `, ${attempt.match?.points ?? 0} points` : ''}`);
+        if (index === roundIndex) item.setAttribute('aria-current', 'step');
+        return item;
+      }));
+    }
+
+    function beginRound() {
+      phase = 'answer';
+      show('stage');
+      const round = rounds[roundIndex];
+      ui['round-label'].textContent = `Round ${roundIndex + 1} of ${rounds.length}`;
+      ui['round-theme'].textContent = round.theme;
+      ui.prompt.textContent = round.prompt;
+      ui['round-result'].hidden = true;
+      ui['answer-form'].hidden = false;
+      ui['time-alert'].textContent = '';
+      ui.timer.classList.remove('low');
+      ui.timer.hidden = !timed;
+      ui.answer.value = '';
+      lastSecond = roundSeconds;
+      ui['time-bar'].value = roundSeconds;
+      ui['time-text'].textContent = `${roundSeconds}s`;
+      updateBoard();
+      if (timed) {
+        deadline = performance.now() + roundSeconds * 1000;
+        clock = window.setInterval(tick, 100);
+      }
+      if (window.matchMedia('(pointer: coarse)').matches) ui.prompt.focus();
+      else ui.answer.focus();
+    }
+
+    function tick() {
+      if (phase !== 'answer' || !timed) return;
+      const seconds = Math.max(0, (deadline - performance.now()) / 1000);
+      const displayed = Math.ceil(seconds);
+      ui['time-bar'].value = seconds;
+      ui['time-text'].textContent = `${displayed}s`;
+      ui.timer.classList.toggle('low', seconds <= 5);
+      if (displayed <= 5 && displayed > 0 && lastSecond > 5) ui['time-alert'].textContent = 'Five seconds left.';
+      lastSecond = displayed;
+      if (seconds === 0) finishRound('time');
+    }
+
+    function finishRound(reason) {
+      if (phase !== 'answer') return;
+      if (timed && performance.now() >= deadline) reason = 'time';
+      window.clearInterval(clock);
+      clock = null;
+      deadline = null;
+      const guess = reason === 'guess' ? ui.answer.value.trim() : '';
+      const match = guess ? matchAnswer(roundIndex, guess) : null;
+      attempts.push({ guess, match, reason });
+      phase = 'feedback';
+      ui['answer-form'].hidden = true;
+      ui['round-result'].hidden = false;
+      if (match) ui.verdict.textContent = match.name;
+      else if (reason === 'time') ui.verdict.textContent = 'Time’s up.';
+      else if (reason === 'pass') ui.verdict.textContent = 'Passed.';
+      else ui.verdict.textContent = `No match for “${guess}”.`;
+      ui['round-points'].textContent = match ? `+${match.points} · ${tierNames[match.points]}` : '+0 points';
+      ui.next.textContent = roundIndex === rounds.length - 1 ? 'See the results' : 'Next round';
+      updateBoard();
+      ui.verdict.focus();
+    }
+
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function roundReview(round, index) {
+      const attempt = attempts[index];
+      const item = node('li', '', 'result-item');
+      const details = node('details');
+      const summary = node('summary');
+      const description = attempt.match?.name ?? (attempt.guess ? `“${attempt.guess}”` : attempt.reason === 'time' ? 'Time ran out' : 'Passed');
+      summary.append(
+        node('span', `${index + 1}. ${round.theme}`, 'round-topic'),
+        node('span', `+${attempt.match?.points ?? 0}`, 'round-earned'),
+        node('span', description, 'round-your-answer')
+      );
+      const body = node('div', '', 'review');
+      const key = node('ul', '', 'answer-key');
+      for (const answer of [...answerBanks[index]].sort((a, b) => b.points - a.points)) {
+        const entry = node('li', '', answer === attempt.match ? 'got-it' : '');
+        entry.append(node('span', answer.name), node('span', `+${answer.points}`, 'key-points'));
+        key.append(entry);
+      }
+      const sources = node('div', '', 'sources');
+      for (const [label, url] of round.sources) {
+        const source = node('a', label);
+        source.href = url;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        sources.append(source);
+      }
+      body.append(node('p', round.prompt), node('p', round.note), key, sources);
+      details.append(summary, body);
+      item.append(details);
+      return item;
+    }
+
+    function finishGame() {
+      phase = 'results';
+      show('results');
+      ui['result-score'].textContent = pointsSoFar();
+      ui['copy-status'].textContent = '';
+      ui['copy-fallback'].hidden = true;
+      ui['result-list'].replaceChildren(...rounds.map(roundReview));
+      ui['result-title'].focus();
+    }
+
+    async function copyScore() {
+      const totals = attempts.map(attempt => `+${attempt.match?.points ?? 0}`).join(' / ');
+      const mode = timed ? '' : ' (untimed)';
+      const shareText = `SImps Krillion · The Holy Grail Edition\n${pointsSoFar()}/700${mode}\n${totals}`;
+      const field = ui['copy-fallback'];
+      ui['copy-status'].textContent = '';
+      try {
+        await navigator.clipboard.writeText(shareText);
+        if (phase !== 'results') return;
+        field.hidden = true;
+        ui['copy-status'].textContent = 'Score copied.';
+      } catch {
+        if (phase !== 'results') return;
+        field.hidden = false;
+        field.value = shareText;
+        field.focus();
+        field.select();
+        ui['copy-status'].textContent = 'Your score is selected and ready to copy.';
+      }
+    }
+
+    ui.start.addEventListener('click', () => {
+      if (phase !== 'cover') return;
+      attempts = [];
+      roundIndex = 0;
+      timed = !ui.untimed.checked;
+      beginRound();
+    });
+    ui['answer-form'].addEventListener('submit', event => {
+      event.preventDefault();
+      if (!ui.answer.value.trim()) {
+        ui.answer.focus();
+        return;
+      }
+      finishRound('guess');
+    });
+    ui.pass.addEventListener('click', () => finishRound('pass'));
+    ui.next.addEventListener('click', () => {
+      if (phase !== 'feedback') return;
+      roundIndex += 1;
+      if (roundIndex === rounds.length) finishGame();
+      else beginRound();
+    });
+    ui['copy-result'].addEventListener('click', copyScore);
+    ui.replay.addEventListener('click', () => {
+      phase = 'cover';
+      show('cover');
+      ui.title.focus();
+    });
+  </script>
+</body>
+</html>
