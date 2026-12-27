@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sound Bloom — Guitar Visualizers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0b0a10;
+    --ink-2:#13111b;
+    --panel:#181522;
+    --panel-2:#1f1b2b;
+    --line:rgba(255,255,255,.08);
+    --line-2:rgba(255,255,255,.14);
+    --text:#ece9f2;
+    --muted:#8e899c;
+    --muted-2:#615c72;
+    --paper:#f6f1e7;
+    --display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --body:'Inter', ui-sans-serif, system-ui, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    /* the 12 chromatic note hues — the identity of the whole thing */
+    --spectrum: conic-gradient(from 90deg,
+      hsl(0 85% 60%), hsl(30 85% 60%), hsl(60 85% 58%), hsl(90 80% 55%),
+      hsl(120 75% 52%), hsl(150 75% 52%), hsl(180 75% 55%), hsl(210 80% 60%),
+      hsl(240 80% 64%), hsl(270 80% 66%), hsl(300 82% 64%), hsl(330 85% 62%), hsl(0 85% 60%));
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 80% -10%, rgba(120,90,255,.10), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(0,200,220,.08), transparent 55%),
+      var(--ink);
+    color:var(--text);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit}
+
+  /* ---------------- MENU ---------------- */
+  .menu{
+    max-width:1080px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(20px,4vw,40px) 90px;
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  .menu.hide{opacity:0;transform:scale(.985);pointer-events:none}
+
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 18px;display:flex;align-items:center;gap:12px;
+  }
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--line-2)}
+
+  .wordmark{
+    font-family:var(--display);font-weight:700;
+    font-size:clamp(46px,12vw,128px);line-height:.92;letter-spacing:-.04em;margin:0;
+    background:var(--spectrum);background-size:200% 200%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:hueshift 22s linear infinite;
+  }
+  @keyframes hueshift{to{background-position:200% 0}}
+  .tagline{
+    font-family:var(--mono);color:var(--muted);font-size:clamp(13px,1.6vw,16px);
+    margin:18px 0 0;max-width:46ch;line-height:1.6;
+  }
+
+  /* note spectrum strip — the signature element */
+  .strip-wrap{margin:34px 0 0}
+  .strip-label{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);margin-bottom:10px}
+  .strip{display:flex;gap:6px;height:64px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .note{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;
+    padding-bottom:8px;font-family:var(--mono);font-size:11px;color:rgba(0,0,0,.55);font-weight:500;
+    transition:filter .12s ease, transform .12s ease;}
+  .note small{position:relative;z-index:2}
+
+  /* source controls */
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:30px 0 6px}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    font-family:var(--body);font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;
+    cursor:pointer;display:flex;align-items:center;gap:8px;transition:.18s ease;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+  .seg button .dot{width:7px;height:7px;border-radius:50%;background:var(--muted-2)}
+  .seg button.active .dot{background:#46e08a;box-shadow:0 0 10px #46e08a}
+  .seg button.active.mic .dot{background:#ff5470;box-shadow:0 0 10px #ff5470}
+  .status{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:18px}
+  .status b{color:var(--text);font-weight:500}
+
+  /* card grid */
+  .grid-head{display:flex;align-items:baseline;justify-content:space-between;margin:56px 0 18px;gap:16px;flex-wrap:wrap}
+  .grid-head h2{font-family:var(--display);font-weight:600;font-size:clamp(20px,3vw,26px);letter-spacing:-.02em;margin:0}
+  .grid-head p{font-family:var(--mono);font-size:12px;color:var(--muted-2);margin:0;letter-spacing:.04em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px}
+  .card{
+    position:relative;text-align:left;cursor:pointer;border:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel), var(--ink-2));
+    border-radius:18px;padding:22px 20px 20px;overflow:hidden;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1), border-color .22s, box-shadow .22s;
+    color:inherit;font:inherit;display:flex;flex-direction:column;min-height:188px;
+  }
+  .card::after{ /* top hairline that lights up in the card's own hue */
+    content:"";position:absolute;left:0;right:0;top:0;height:2px;
+    background:var(--card-hue, var(--line-2));opacity:.5;transition:opacity .22s, height .22s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--line-2);box-shadow:0 20px 50px -24px rgba(0,0,0,.7)}
+  .card:hover::after{opacity:1;height:3px}
+  .card:focus-visible{outline:2px solid #8b7bff;outline-offset:3px}
+  .glyph{font-size:30px;line-height:1;margin-bottom:auto}
+  .card h3{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:-.01em;margin:18px 0 7px}
+  .card p{font-size:13.5px;line-height:1.5;color:var(--muted);margin:0}
+  .badge{position:absolute;top:18px;right:18px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted-2);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+
+  .foot{margin-top:54px;padding-top:20px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:12px;color:var(--muted-2);line-height:1.7;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .foot b{color:var(--muted);font-weight:500}
+
+  /* ---------------- STAGE ---------------- */
+  .stage{position:fixed;inset:0;background:#05040a;opacity:0;visibility:hidden;
+    transition:opacity .4s ease, visibility .4s;z-index:50}
+  .stage.on{opacity:1;visibility:visible}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  .hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;
+    padding:16px clamp(14px,3vw,24px);z-index:3;pointer-events:none;
+    background:linear-gradient(180deg, rgba(0,0,0,.45), transparent);}
+  .hud > *{pointer-events:auto}
+  .iconbtn{appearance:none;border:1px solid var(--line-2);background:rgba(15,13,22,.6);backdrop-filter:blur(8px);
+    color:var(--text);border-radius:11px;height:42px;padding:0 15px;cursor:pointer;display:inline-flex;align-items:center;gap:9px;
+    font-family:var(--body);font-weight:600;font-size:14px;transition:.16s}
+  .iconbtn:hover{border-color:#8b7bff;background:rgba(28,24,40,.7)}
+  .hud .title{font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:9px;color:var(--text);text-shadow:0 1px 12px rgba(0,0,0,.6)}
+  .hud .title .g{font-size:18px}
+  .spacer{flex:1}
+
+  /* live readout */
+  .readout{display:flex;align-items:center;gap:12px;background:rgba(15,13,22,.55);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:11px;padding:7px 12px;height:42px}
+  .nowplaying{font-family:var(--mono);font-size:13px;color:var(--text);min-width:46px;text-align:center}
+  .nowplaying span{color:var(--muted-2)}
+  .meter{width:88px;height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .meter i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#46e08a,#f5d442,#ff5470);transition:width .06s linear}
+
+  .hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;
+    font-family:var(--mono);font-size:12.5px;color:var(--muted);background:rgba(10,9,16,.6);
+    backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:99px;padding:9px 16px;
+    transition:opacity .5s ease;pointer-events:none;text-align:center;max-width:88vw}
+  .hint.gone{opacity:0}
+
+  @media (max-width:560px){
+    .hud .title .label{display:none}
+    .readout{padding:7px 9px}
+    .meter{width:54px}
+    .seg button{padding:9px 12px;font-size:13px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .wordmark{animation:none}
+    .card,.iconbtn,.menu{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<main class="menu" id="menu">
+  <p class="eyebrow">Sound made visible · v1</p>
+  <h1 class="wordmark">Sound&nbsp;Bloom</h1>
+  <p class="tagline">Play a real guitar into your mic and watch every chord turn into light. Five visual instruments, one shared ear. No score, no goal — just play.</p>
+
+  <div class="strip-wrap">
+    <div class="strip-label">The note → color spectrum · plays the swatch you're sounding</div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Audio source">
+      <button id="micMenu" class="mic"><span class="dot"></span> Guitar mic</button>
+      <button id="demoMenu" class="active"><span class="dot"></span> Demo mode</button>
+    </div>
+    <div class="status" id="status">Demo mode runs a synthetic player so you can preview everything. Switch to <b>Guitar mic</b> to drive it yourself.</div>
+  </div>
+
+  <div class="grid-head">
+    <h2>Pick an instrument</h2>
+    <p id="gridCount"></p>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="foot">
+    <div>Audio is analyzed <b>entirely in your browser</b>. Nothing is recorded or sent anywhere.</div>
+    <div>Pitch detection · Web Audio · Canvas</div>
+  </div>
+</main>
+
+<section class="stage" id="stage" aria-hidden="true">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <button class="iconbtn" id="backBtn" aria-label="Back to menu">←&nbsp;<span class="label">Menu</span></button>
+    <div class="title"><span class="g" id="stageGlyph">🎨</span><span class="label" id="stageName">—</span></div>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="Audio source" style="background:rgba(15,13,22,.55);backdrop-filter:blur(8px)">
+      <button id="micStage" class="mic"><span class="dot"></span> Mic</button>
+      <button id="demoStage" class="active"><span class="dot"></span> Demo</button>
+    </div>
+    <div class="readout">
+      <div class="nowplaying" id="nowPlaying"><span>♪</span></div>
+      <div class="meter"><i id="meterFill"></i></div>
+    </div>
+    <button class="iconbtn" id="fsBtn" aria-label="Fullscreen">⛶</button>
+  </div>
+  <div class="hint" id="hint"></div>
+</section>
+
+<script>
+'use strict';
+/* ============================================================
+   Sound Bloom — guitar-driven visualizers
+   Architecture:
+     • Audio2  – one shared engine (mic OR synthetic demo) that
+                 fills a `features` object every frame.
+     • VIS[]   – the registry of visualizers. Each is a factory
+                 returning { init, frame, resize }. Add your own
+                 at the bottom of the array and it shows up.
+     • App     – menu, stage, the single requestAnimationFrame loop.
+   ============================================================ */
+
+/* ---------- small helpers ---------- */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rnd=(a=1,b=0)=>b+Math.random()*(a-b);
+const TAU=Math.PI*2;
+function lerpHue(a,b,t){let d=((b-a+540)%360)-180;return (a+d*t+360)%360;}
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+/* ============================================================
+   AUDIO ENGINE
+   ============================================================ */
+const Audio2={
+  mode:'none', ctx:null, analyser:null, stream:null, fftSize:2048,
+  freqByte:null, timeFloat:null,
+  features:{
+    rms:0, level:0, pitch:0, midi:0, noteName:'', octave:0, pitchClass:-1,
+    hue:210, displayHue:210, onset:false, onsetStrength:0,
+    spectrum:null, waveform:null, sampleRate:44100, binCount:1024, time:0
+  },
+  _energyAvg:0, _lastOnsetMs:0, _t:0, _heldMs:0,
+  _demoTimer:0, _demoEnv:0, _demoNote:57, _demoOnset:false,
+
+  _allocBuffers(bins,wave){
+    const f=this.features;
+    if(!f.spectrum||f.spectrum.length!==bins) f.spectrum=new Uint8Array(bins);
+    if(!f.waveform||f.waveform.length!==wave) f.waveform=new Float32Array(wave);
+    f.binCount=bins;
+  },
+  async ensureCtx(){
+    if(!this.ctx) this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(this.ctx.state==='suspended'){ try{await this.ctx.resume();}catch(e){} }
+    if(!this.analyser){
+      this.analyser=this.ctx.createAnalyser();
+      this.analyser.fftSize=this.fftSize;
+      this.analyser.smoothingTimeConstant=0.78;
+      this.freqByte=new Uint8Array(this.analyser.frequencyBinCount);
+      this.timeFloat=new Float32Array(this.analyser.fftSize);
+    }
+    this.features.sampleRate=this.ctx.sampleRate;
+    this._allocBuffers(this.analyser.frequencyBinCount, this.analyser.fftSize);
+  },
+  async startMic(){
+    await this.ensureCtx();
+    if(this.mode==='mic') return true;
+    try{
+      this.stream=await navigator.mediaDevices.getUserMedia({audio:{
+        echoCancellation:false, noiseSuppression:false, autoGainControl:false
+      }});
+      const src=this.ctx.createMediaStreamSource(this.stream);
+      src.connect(this.analyser);
+      this.mode='mic';
+      return true;
+    }catch(e){ console.warn('Microphone unavailable:',e&&e.name); return false; }
+  },
+  startDemo(){
+    if(this.stream){ this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; }
+    this._allocBuffers(1024,2048);
+    this.features.sampleRate=this.features.sampleRate||44100;
+    this.mode='demo'; this._demoTimer=0; this._demoEnv=0;
+  },
+
+  _setNoteFromFreq(f){
+    const fe=this.features;
+    const n=12*Math.log2(f/440)+69, r=Math.round(n);
+    fe.pitch=f; fe.midi=r; fe.pitchClass=((r%12)+12)%12;
+    fe.noteName=NOTE_NAMES[fe.pitchClass]; fe.octave=Math.floor(r/12)-1;
+    fe.hue=fe.pitchClass*30;
+  },
+
+  update(dt){
+    const fe=this.features; this._t+=dt; fe.time=this._t;
+
+    if(this.mode==='mic' && this.analyser){
+      this.analyser.getByteFrequencyData(this.freqByte);
+      this.analyser.getFloatTimeDomainData(this.timeFloat);
+      fe.spectrum.set(this.freqByte); fe.waveform.set(this.timeFloat);
+      let s=0; const T=this.timeFloat;
+      for(let i=0;i<T.length;i++){ const v=T[i]; s+=v*v; }
+      fe.rms=Math.sqrt(s/T.length);
+      if(fe.rms>0.008){
+        const f=autoCorrelate(T,this.ctx.sampleRate);
+        if(f>60 && f<1600) this._setNoteFromFreq(f);
+      }
+    } else if(this.mode==='demo'){
+      this._demoStep(dt);
+    } else {
+      fe.rms=0;
+    }
+
+    fe.level=lerp(fe.level, fe.rms, 0.22);
+
+    /* onset detection */
+    this._energyAvg=lerp(this._energyAvg, fe.rms, 0.06);
+    const nowMs=this._t*1000;
+    let onset=false;
+    if(this.mode==='demo'){
+      onset=this._demoOnset;
+      if(onset) fe.onsetStrength=clamp(this._demoEnv,0.3,1);
+    } else if(fe.rms>this._energyAvg*1.5+0.02 && (nowMs-this._lastOnsetMs)>110){
+      onset=true; this._lastOnsetMs=nowMs; fe.onsetStrength=clamp(fe.rms*2.2,0.25,1);
+    }
+    fe.onset=onset;
+
+    if(fe.rms>0.012) fe.displayHue=lerpHue(fe.displayHue, fe.hue, 0.12);
+  },
+
+  _demoStep(dt){
+    const fe=this.features;
+    const scale=[0,2,4,7,9]; // major pentatonic degrees
+    this._demoOnset=false;
+    this._demoTimer-=dt;
+    if(this._demoTimer<=0){
+      const deg=scale[(Math.random()*scale.length)|0];
+      const oct=(Math.random()*3)|0;
+      this._demoNote=45+deg+oct*12;            // around A2..A4
+      this._demoEnv=1; this._demoOnset=true;
+      this._demoTimer=rnd(0.95,0.34);
+      this._setNoteFromFreq(440*Math.pow(2,(this._demoNote-69)/12));
+    }
+    this._demoEnv*=Math.pow(0.5, dt/0.5);
+    const env=this._demoEnv;
+    fe.rms=env*0.5 + 0.012 + Math.random()*0.004;
+
+    const f0=440*Math.pow(2,(this._demoNote-69)/12);
+    const sp=fe.spectrum; sp.fill(0);
+    const binHz=(fe.sampleRate/2)/sp.length;
+    for(let h=1;h<=9;h++){
+      const bin=Math.round((f0*h)/binHz);
+      const amp=Math.round(225*env/h);
+      for(let k=-2;k<=2;k++){ const b=bin+k; if(b>=0&&b<sp.length) sp[b]=Math.max(sp[b], Math.round(amp*Math.exp(-k*k*0.4))); }
+    }
+    for(let i=0;i<sp.length;i++) sp[i]=Math.min(255, sp[i]+((Math.random()*6)|0));
+
+    const wf=fe.waveform, sr=fe.sampleRate, t0=this._t;
+    for(let i=0;i<wf.length;i++){
+      const t=t0+i/sr; let v=0;
+      for(let h=1;h<=4;h++) v+=Math.sin(TAU*f0*h*t)/h;
+      wf[i]=v*0.25*env;
+    }
+  }
+};
+
+/* autocorrelation pitch detector (windowed, parabolic-interpolated) */
+function autoCorrelate(buf, sampleRate){
+  let SIZE=Math.min(1024, buf.length);
+  let rms=0; for(let i=0;i<SIZE;i++){ const v=buf[i]; rms+=v*v; }
+  rms=Math.sqrt(rms/SIZE); if(rms<0.008) return -1;
+  let r1=0,r2=SIZE-1; const thr=0.2;
+  for(let i=0;i<SIZE/2;i++){ if(Math.abs(buf[i])<thr){ r1=i; break; } }
+  for(let i=1;i<SIZE/2;i++){ if(Math.abs(buf[SIZE-i])<thr){ r2=SIZE-i; break; } }
+  const b=buf.subarray(r1,r2), N=b.length; if(N<32) return -1;
+  const c=new Float32Array(N);
+  for(let i=0;i<N;i++){ let sum=0; for(let j=0;j<N-i;j++) sum+=b[j]*b[j+i]; c[i]=sum; }
+  let d=0; while(d<N-1 && c[d]>c[d+1]) d++;
+  let maxv=-1,maxp=-1;
+  for(let i=d;i<N;i++){ if(c[i]>maxv){ maxv=c[i]; maxp=i; } }
+  let T0=maxp; if(T0<=0) return -1;
+  const x1=c[T0-1]||0,x2=c[T0],x3=c[T0+1]||0;
+  const a=(x1+x3-2*x2)/2, bb=(x3-x1)/2;
+  if(a) T0=T0-bb/(2*a);
+  return sampleRate/T0;
+}
+
+/* ============================================================
+   VISUALIZERS
+   each factory -> { init(ctx,w,h), frame(ctx,w,h,feat,dt), resize(ctx,w,h) }
+   ============================================================ */
+
+/* 1 · WATERCOLOR BLOOM — notes bleed into wet paper, pitch = hue */
+function makeWatercolor(){
+  let W=0,H=0,blooms=[];
+  function fillPaper(ctx){ ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle='#f6f1e7';ctx.fillRect(0,0,W,H);ctx.restore(); }
+  function spawn(f){
+    const maxR=lerp(46, Math.min(W,H)*0.34, clamp(f.onsetStrength,0,1));
+    blooms.push({x:rnd(0.16,0.84)*W, y:rnd(0.18,0.82)*H, r:7, maxR, hue:f.hue,
+      sat:rnd(45,72), age:0, life:rnd(7.5,11.5), lobes:(rnd(4,7)|0), seed:rnd(0,1000)});
+    if(blooms.length>26) blooms.shift();
+  }
+  return {
+    init(ctx,w,h){W=w;H=h;fillPaper(ctx);},
+    resize(ctx,w,h){W=w;H=h;fillPaper(ctx);},
+    frame(ctx,w,h,f,dt){
+      W=w;H=h;
+      ctx.save();ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='rgba(246,241,231,0.016)';ctx.fillRect(0,0,w,h);ctx.restore(); // paper slowly dries
+      if(f.onset && f.rms>0.02) spawn(f);
+      if(f.rms>0.06 && blooms.length){ const b=blooms[blooms.length-1]; b.maxR=Math.min(Math.min(W,H)*0.42, b.maxR+f.rms*2.4); }
+
+      ctx.save();ctx.globalCompositeOperation='multiply';
+      for(const b of blooms){
+        b.age+=dt; const t=clamp(b.age/b.life,0,1), fade=1-t;
+        if(fade<=0) continue;
+        b.r=lerp(b.r,b.maxR,0.06);
+        for(let p=0;p<3;p++){
+          const ang=b.seed+p*2.1+b.age*0.18;
+          const off=b.r*0.18;
+          const cx=b.x+Math.cos(ang)*off*Math.sin(p+b.seed);
+          const cy=b.y+Math.sin(ang)*off*Math.cos(p+b.seed);
+          const rr=b.r*(0.7+0.3*Math.sin(p+b.seed));
+          const g=ctx.createRadialGradient(cx,cy,0,cx,cy,rr);
+          g.addColorStop(0,`hsla(${b.hue},${b.sat}%,45%,${0.085*fade})`);
+          g.addColorStop(0.6,`hsla(${b.hue},${b.sat}%,55%,${0.05*fade})`);
+          g.addColorStop(1,'hsla(0,0%,100%,0)');
+          ctx.fillStyle=g;
+          ctx.beginPath();
+          const steps=28;
+          for(let s=0;s<=steps;s++){
+            const a=s/steps*TAU;
+            const wob=1+0.12*Math.sin(a*b.lobes+b.seed)+0.06*Math.sin(a*(b.lobes+3)-b.seed);
+            const R=rr*wob, px=cx+Math.cos(a)*R, py=cy+Math.sin(a)*R;
+            s===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+          }
+          ctx.closePath();ctx.fill();
+        }
+      }
+      ctx.restore();
+      blooms=blooms.filter(b=>b.age<b.life);
+    }
+  };
+}
+
+/* 2 · SHIFTING SANDS — real cymatics; sand settles into nodal lines */
+function makeCymatics(){
+  let W=0,H=0,P=null; const N=8000;
+  let n=3,m=2,tn=3,tm=2,amp=0;
+  function pattern(x,y,a,b){ return Math.sin(a*Math.PI*x)*Math.sin(b*Math.PI*y)+Math.sin(b*Math.PI*x)*Math.sin(a*Math.PI*y); }
+  function seed(ctx){ ctx.fillStyle='#07060a';ctx.fillRect(0,0,W,H); P=new Float32Array(N*2); for(let i=0;i<N;i++){P[i*2]=Math.random();P[i*2+1]=Math.random();} }
+  return {
+    init(ctx,w,h){W=w;H=h;seed(ctx);},
+    resize(ctx,w,h){W=w;H=h;seed(ctx);},
+    frame(ctx,w,h,f,dt){
+      W=w;H=h;
+      if(f.rms>0.02 && f.pitchClass>=0){
+        tn=1+Math.round(clamp((f.midi-40)/45,0,1)*6);
+        tm=1+Math.round((f.pitchClass/11)*6);
+      }
+      n=lerp(n,tn,0.05); m=lerp(m,tm,0.05);
+      amp=lerp(amp, clamp(f.rms*8,0,1), 0.1);
+      const vib=0.0022+amp*0.06;
+      ctx.fillStyle='rgba(7,6,10,0.18)';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=`hsl(${Math.round(lerpHue(42,f.displayHue,0.22))} 55% 72%)`;
+      for(let i=0;i<N;i++){
+        let x=P[i*2], y=P[i*2+1];
+        const v=Math.abs(pattern(x,y,n,m));
+        const s=vib*v+0.0006;
+        x+=(Math.random()*2-1)*s; y+=(Math.random()*2-1)*s;
+        x=x<0?0:x>1?1:x; y=y<0?0:y>1?1:y;
+        P[i*2]=x; P[i*2+1]=y;
+        ctx.fillRect(x*w,y*h,1.2,1.2);
+      }
+    }
+  };
+}
+
+/* 3 · THE POND — strums drop into water; true interfering ripples */
+function makePond(){
+  let W=0,H=0,gw=0,gh=0,buf1,buf2,off,octx,img; const damp=0.965;
+  function setup(w,h){
+    W=w;H=h;
+    gw=240; gh=Math.max(80, Math.round(gw*h/Math.max(1,w)));
+    buf1=new Float32Array(gw*gh); buf2=new Float32Array(gw*gh);
+    off=document.createElement('canvas'); off.width=gw; off.height=gh;
+    octx=off.getContext('2d'); img=octx.createImageData(gw,gh);
+  }
+  function drop(gx,gy,a){
+    gx=clamp(gx|0,2,gw-3); gy=clamp(gy|0,2,gh-3);
+    for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++) buf1[(gy+y)*gw+(gx+x)]+=a*Math.exp(-(x*x+y*y)*0.3);
+  }
+  return {
+    init(ctx,w,h){setup(w,h);ctx.fillStyle='#06182a';ctx.fillRect(0,0,w,h);},
+    resize(ctx,w,h){setup(w,h);ctx.fillStyle='#06182a';ctx.fillRect(0,0,w,h);},
+    frame(ctx,w,h,f,dt){
+      if(f.onset && f.rms>0.02){
+        const gx=(0.15+(f.pitchClass>=0?f.pitchClass/11:Math.random())*0.7)*gw;
+        const gy=(0.25+Math.random()*0.5)*gh;
+        drop(gx,gy,210*clamp(f.onsetStrength,0.3,1));
+      }
+      if(f.rms>0.08 && Math.random()<0.3) drop(rnd(0.2,0.8)*gw, rnd(0.2,0.8)*gh, 28*f.rms);
+
+      for(let y=1;y<gh-1;y++){ const yo=y*gw;
+        for(let x=1;x<gw-1;x++){ const i=yo+x;
+          let v=((buf1[i-1]+buf1[i+1]+buf1[i-gw]+buf1[i+gw])*0.5)-buf2[i];
+          buf2[i]=v*damp;
+        }
+      }
+      const t=buf1; buf1=buf2; buf2=t;
+
+      const d=img.data;
+      for(let y=0;y<gh;y++){ const yo=y*gw;
+        for(let x=0;x<gw;x++){ const i=yo+x; const hgt=buf1[i];
+          const xl=x>0?buf1[i-1]:hgt, xr=x<gw-1?buf1[i+1]:hgt;
+          const shade=clamp((xl-xr)*6,-90,160);
+          let r=clamp(14+shade*0.4,0,255), g=clamp(70+shade*0.9,0,255), bl=clamp(120+shade*1.2,0,255);
+          const hh=clamp(Math.abs(hgt)*0.5,0,80);
+          r+=hh*0.2; g+=hh*0.4; bl+=hh*0.5;
+          const p=i*4; d[p]=r; d[p+1]=g; d[p+2]=bl; d[p+3]=255;
+        }
+      }
+      octx.putImageData(img,0,0);
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(off,0,0,gw,gh,0,0,w,h);
+    }
+  };
+}
+
+/* 4 · SPECTRAL MANDALA — the FFT folded into a breathing kaleidoscope */
+function makeMandala(){
+  let W=0,H=0,rot=0,sym=6,tsym=6;
+  return {
+    init(ctx,w,h){W=w;H=h;ctx.fillStyle='#05040a';ctx.fillRect(0,0,w,h);},
+    resize(ctx,w,h){W=w;H=h;ctx.fillStyle='#05040a';ctx.fillRect(0,0,w,h);},
+    frame(ctx,w,h,f,dt){
+      W=w;H=h; const cx=w/2, cy=h/2;
+      ctx.fillStyle='rgba(5,4,10,0.16)';ctx.fillRect(0,0,w,h);
+      const sp=f.spectrum; if(!sp) return;
+      const bins=96, baseR=Math.min(w,h)*0.10, ampR=Math.min(w,h)*0.30;
+      rot+=dt*(0.1+f.level*0.8);
+      if(f.rms>0.03) tsym=4+(f.pitchClass>=0?f.pitchClass%6:0);
+      sym=lerp(sym,tsym,0.04);
+      const symN=Math.max(3,Math.round(sym)), hue=f.displayHue;
+      ctx.save();ctx.translate(cx,cy);ctx.globalCompositeOperation='lighter';
+      for(let layer=0;layer<2;layer++){
+        const dir=layer?-1:1, scale=layer?0.62:1, hh=(hue+layer*40)%360;
+        for(let s=0;s<symN;s++){
+          ctx.save();ctx.rotate(rot*dir+s/symN*TAU);
+          ctx.beginPath();
+          for(let i=0;i<=bins;i++){
+            const v=sp[i%bins]/255, a=(i/bins)*(TAU/symN), R=(baseR+v*ampR)*scale;
+            const px=Math.cos(a)*R, py=Math.sin(a)*R;
+            i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+          }
+          ctx.lineTo(0,0);ctx.closePath();
+          const grad=ctx.createLinearGradient(0,0,ampR,0);
+          grad.addColorStop(0,`hsla(${hh},90%,60%,0.10)`);
+          grad.addColorStop(1,`hsla(${(hh+60)%360},90%,55%,0)`);
+          ctx.fillStyle=grad;ctx.fill();
+          ctx.strokeStyle=`hsla(${hh},95%,72%,0.22)`;ctx.lineWidth=1.1;ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,baseR*1.6);
+      g.addColorStop(0,`hsla(${hue},90%,75%,${0.14+f.level*0.5})`);
+      g.addColorStop(1,'hsla(0,0%,0%,0)');
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;
+      ctx.fillRect(cx-baseR*2.2,cy-baseR*2.2,baseR*4.4,baseR*4.4);ctx.restore();
+    }
+  };
+}
+
+/* 5 · FLOW FIELD — particles ride an invisible current shaped by your playing */
+function makeFlow(){
+  let W=0,H=0,pts=[]; const N=1500;
+  function reset(w,h){ pts=[]; for(let i=0;i<N;i++) pts.push({x:Math.random()*w,y:Math.random()*h,px:0,py:0,h:Math.random()*360}); }
+  function flow(x,y,t,turb){ return (Math.sin(x*0.0025+t*0.2)+Math.cos(y*0.0028-t*0.16)+Math.sin((x+y)*0.0016+t*0.1))*1.1*Math.PI+turb; }
+  return {
+    init(ctx,w,h){W=w;H=h;reset(w,h);ctx.fillStyle='#04050a';ctx.fillRect(0,0,w,h);},
+    resize(ctx,w,h){W=w;H=h;reset(w,h);ctx.fillStyle='#04050a';ctx.fillRect(0,0,w,h);},
+    frame(ctx,w,h,f,dt){
+      W=w;H=h; const t=f.time;
+      ctx.fillStyle='rgba(4,5,10,0.07)';ctx.fillRect(0,0,w,h);
+      const speed=0.6+f.level*7, turb=(f.displayHue/360)*TAU+f.rms*2, hue=f.displayHue;
+      ctx.globalCompositeOperation='lighter';ctx.lineWidth=1.1;
+      for(const p of pts){
+        const a=flow(p.x,p.y,t,turb);
+        p.px=p.x;p.py=p.y;
+        p.x+=Math.cos(a)*speed; p.y+=Math.sin(a)*speed;
+        let wrap=false;
+        if(p.x<0){p.x=w;wrap=true;} else if(p.x>w){p.x=0;wrap=true;}
+        if(p.y<0){p.y=h;wrap=true;} else if(p.y>h){p.y=0;wrap=true;}
+        if(!wrap){
+          ctx.strokeStyle=`hsla(${(hue+p.h*0.2)%360},90%,${(55+f.level*30)|0}%,0.5)`;
+          ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation='source-over';
+      if(f.onset && f.rms>0.03){ for(let k=0;k<40;k++){ const p=pts[(Math.random()*pts.length)|0]; p.x=w/2+rnd(-40,40); p.y=h/2+rnd(-40,40); } }
+    }
+  };
+}
+
+/* registry --------------------------------------------------- */
+const VIS=[
+  {id:'watercolor', name:'Watercolor Bloom', emoji:'🎨', hue:330,
+   blurb:'Every note bleeds into wet paper as soft ink. Pitch chooses the color, attack the size.',
+   make:makeWatercolor},
+  {id:'cymatics', name:'Shifting Sands', emoji:'🌀', hue:42,
+   blurb:'Real cymatics. Sound vibrates a plate and grains settle into geometric standing-wave lines.',
+   make:makeCymatics},
+  {id:'pond', name:'The Pond', emoji:'🐠', hue:200,
+   blurb:'Strums drop into still water, sending shimmering, interfering ripples across the surface.',
+   make:makePond},
+  {id:'mandala', name:'Spectral Mandala', emoji:'❇️', hue:270,
+   blurb:'Your live frequency spectrum folded into a slow, breathing, glowing kaleidoscope.',
+   make:makeMandala},
+  {id:'flow', name:'Flow Field', emoji:'🌊', hue:170,
+   blurb:'Fifteen hundred particles ride an invisible current that bends and races with your playing.',
+   make:makeFlow},
+];
+
+/* ============================================================
+   APP
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const menuEl=$('menu'), stageEl=$('stage'), cv=$('cv'), ctx=cv.getContext('2d');
+let active=null, raf=0, lastTs=0, W=0, H=0;
+
+/* build the note spectrum strip (signature) */
+const stripEl=$('strip'); const stripNotes=[];
+for(let i=0;i<12;i++){
+  const el=document.createElement('div');
+  el.className='note';
+  el.style.background=`hsl(${i*30} 80% 60%)`;
+  el.innerHTML=`<small>${NOTE_NAMES[i]}</small>`;
+  stripEl.appendChild(el); stripNotes.push(el);
+}
+
+/* build cards */
+const gridEl=$('grid');
+VIS.forEach((v,idx)=>{
+  const b=document.createElement('button');
+  b.className='card'; b.style.setProperty('--card-hue',`hsl(${v.hue} 80% 60%)`);
+  b.innerHTML=`<span class="badge">0${idx+1}</span><span class="glyph">${v.emoji}</span>
+    <h3>${v.name}</h3><p>${v.blurb}</p>`;
+  b.addEventListener('click',()=>launch(v));
+  gridEl.appendChild(b);
+});
+$('gridCount').textContent=VIS.length+' visualizers';
+
+/* canvas sizing with devicePixelRatio */
+function fit(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const r=cv.getBoundingClientRect();
+  W=Math.max(1,r.width); H=Math.max(1,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(active&&active.vis.resize) active.vis.resize(ctx,W,H);
+}
+window.addEventListener('resize',()=>{ if(stageEl.classList.contains('on')) fit(); });
+
+/* main loop */
+function startLoop(){
+  if(raf) return;
+  lastTs=performance.now();
+  const step=ts=>{
+    const dt=Math.min(0.05,(ts-lastTs)/1000)||0.016; lastTs=ts;
+    Audio2.update(dt);
+    if(active){ active.vis.frame(ctx,W,H,Audio2.features,dt); }
+    updateReadout();
+    raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+}
+function stopLoop(){ if(raf){ cancelAnimationFrame(raf); raf=0; } }
+
+/* live readout: meter + now-playing note + spectrum strip glow */
+let hintTimer=0;
+function updateReadout(){
+  const f=Audio2.features;
+  $('meterFill').style.width=clamp(f.level*260,0,100)+'%';
+  const np=$('nowPlaying');
+  if(f.rms>0.02 && f.pitchClass>=0){
+    np.innerHTML=`${f.noteName}<span>${f.octave}</span>`;
+    np.style.color=`hsl(${f.pitchClass*30} 80% 70%)`;
+  }else{
+    np.innerHTML='<span>♪</span>'; np.style.color='';
+  }
+  // strip glow follows pitch
+  for(let i=0;i<12;i++){
+    const on=(i===f.pitchClass && f.rms>0.02);
+    stripNotes[i].style.filter=on?`brightness(1.6) saturate(1.2)`:`brightness(.7)`;
+    stripNotes[i].style.transform=on?'translateY(-3px)':'none';
+  }
+}
+
+/* source toggles ------------------------------------------------ */
+function setSourceUI(mode){
+  const mic=(mode==='mic');
+  [['micMenu','demoMenu'],['micStage','demoStage']].forEach(([m,d])=>{
+    $(m).classList.toggle('active',mic); $(d).classList.toggle('active',!mic);
+  });
+  if(mode==='mic'){
+    $('status').innerHTML='<b>Guitar mic is live.</b> Strum and the visual responds — the note you play lights up above.';
+  }else{
+    $('status').innerHTML='Demo mode runs a synthetic player so you can preview everything. Switch to <b>Guitar mic</b> to drive it yourself.';
+  }
+}
+async function chooseMic(){
+  setSourceUI('mic'); // optimistic
+  const ok=await Audio2.startMic();
+  if(!ok){
+    Audio2.startDemo(); setSourceUI('demo');
+    $('status').innerHTML='Couldn\u2019t reach a microphone here. Falling back to <b>Demo mode</b>. Tip: opened from a downloaded file or your own site (over https), the mic works — and allow access when prompted.';
+    flashHint('Mic blocked in this preview — running Demo. Download &amp; open the file to use your guitar.');
+  }
+}
+function chooseDemo(){ Audio2.startDemo(); setSourceUI('demo'); }
+
+['micMenu','micStage'].forEach(id=>$(id).addEventListener('click',chooseMic));
+['demoMenu','demoStage'].forEach(id=>$(id).addEventListener('click',chooseDemo));
+
+/* launch / back ------------------------------------------------- */
+function ensureSource(){ if(Audio2.mode==='none'){ Audio2.startDemo(); setSourceUI('demo'); } }
+
+function launch(v){
+  menuEl.classList.add('hide');
+  stageEl.classList.add('on'); stageEl.setAttribute('aria-hidden','false');
+  $('stageGlyph').textContent=v.emoji; $('stageName').textContent=v.name;
+  fit();
+  const vis=v.make(); vis.init(ctx,W,H);
+  active={def:v,vis};
+  ensureSource();
+  startLoop();
+  flashHint(Audio2.mode==='mic'?'Listening — play your guitar':'Demo playing · switch to Mic to take over');
+}
+function back(){
+  stopLoop();
+  active=null;
+  stageEl.classList.remove('on'); stageEl.setAttribute('aria-hidden','true');
+  menuEl.classList.remove('hide');
+}
+$('backBtn').addEventListener('click',back);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && stageEl.classList.contains('on')) back(); });
+
+/* fullscreen ---------------------------------------------------- */
+$('fsBtn').addEventListener('click',()=>{
+  if(!document.fullscreenElement){ (stageEl.requestFullscreen||stageEl.webkitRequestFullscreen||(()=>{})).call(stageEl); }
+  else { (document.exitFullscreen||(()=>{})).call(document); }
+  setTimeout(fit,120);
+});
+document.addEventListener('fullscreenchange',()=>setTimeout(fit,120));
+
+function flashHint(msg){
+  const h=$('hint'); h.innerHTML=msg; h.classList.remove('gone');
+  clearTimeout(hintTimer); hintTimer=setTimeout(()=>h.classList.add('gone'),4200);
+}
+
+/* a gentle idle loop so the menu strip breathes even before a source is on */
+(function idle(){
+  // nudge displayHue slowly so the readout/strip isn't dead before playing
+  requestAnimationFrame(function tick(){
+    if(!raf && Audio2.mode==='none'){ Audio2.features.time+=0.016; }
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>
